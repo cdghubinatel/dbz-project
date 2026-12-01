@@ -39,6 +39,7 @@ public class DuelRulesTests
         Assert.That(DuelRules.MatchIsOver(2, 1), Is.True);
         Assert.That(DuelRules.MatchIsOver(1, 1), Is.False);
         Assert.That(DuelRules.MatchIsOver(2, 0), Is.True);
+        Assert.That(DuelRules.MatchIsOver(2, 2), Is.False);
     }
 
     [Test]
