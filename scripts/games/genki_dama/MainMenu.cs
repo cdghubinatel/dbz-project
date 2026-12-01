@@ -604,6 +604,20 @@ public partial class MainMenu : Control
 			Danger,
 			() => GetTree().Quit()
 		);
+
+		BuildMenuButton(
+			menu,
+			"06",
+			"VOLTAR AOS JOGOS",
+			"Escolher outro jogo do projeto DBZ",
+			Muted,
+			() =>
+			{
+				GameSettings.LastGameId = "genki-dama";
+				GameSettings.Save();
+				GetTree().ChangeSceneToFile("res://scenes/shell/GameSelect.tscn");
+			}
+		);
 	}
 
 	private Button BuildMenuButton(
