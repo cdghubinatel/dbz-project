@@ -429,6 +429,8 @@ Cada pessoa contribui com `0.08` de energia por segundo, até o máximo de `1.0`
 
 O gate de participação exige **pelo menos 4 pessoas** e **70% delas com as mãos levantadas** para liberar os 100%. Enquanto o gate não é cumprido, a barra para em **85%**. No mock de teclado, pressione `+` pelo menos quatro vezes para liberar o carregamento completo.
 
+Se o público ficar abaixo do mínimo por `15 s`, a **dificuldade adaptativa** reduce `MinPeople` gradualmente até `AdaptiveMinPeople` (`2`) e restaura o valor original quando o gate é liberado. Isso evita travar o totem em horários de pouco movimento; os tempos e limites ficam no inspetor do `EnergyManager`.
+
 ## HUD estilo Dragon Ball Z
 
 O `GameUI` foi reconstruído em código como um HUD moderno inspirado em scouter, nos jogos clássicos de DBZ e no anime:

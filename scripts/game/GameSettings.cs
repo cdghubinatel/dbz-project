@@ -1,8 +1,8 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text;
-using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 /// <summary>
 /// Configurações persistentes de jogabilidade e usabilidade.
@@ -144,37 +144,24 @@ public static class GameSettings
 			if (string.IsNullOrEmpty(json))
 				return;
 
-			// Simple JSON parsing for array of objects
-			// Format: [{"peak":10,"duration":45.5,"mode":"Camera","ts":1234567890,"energy":1.0,"gate":true},...]
-			var trimmed = json.Trim();
-			if (!trimmed.StartsWith("["))
+			List<HighScoreDto> entries = JsonSerializer.Deserialize<List<HighScoreDto>>(json);
+			if (entries == null)
 				return;
 
-			// Remove brackets and split by },{
-			string content = trimmed.Substring(1, trimmed.Length - 2);
-			if (string.IsNullOrEmpty(content))
-				return;
-
-			// Split entries - simple approach for this format
-			string[] entries = content.Split(new[] { "}," }, StringSplitOptions.RemoveEmptyEntries);
-			foreach (string entry in entries)
+			foreach (HighScoreDto entry in entries)
 			{
-				string clean = entry.Trim().TrimEnd('}');
-				if (string.IsNullOrEmpty(clean))
-					continue;
-
-				var hs = ParseHighScoreEntry(clean + "}");
-				if (hs.HasValue)
-					HighScores.Add(hs.Value);
+				HighScores.Add(new HighScoreEntry
+				{
+					PeakAllies = entry.Peak,
+					DurationSeconds = entry.Duration,
+					Mode = entry.Mode ?? "",
+					Timestamp = entry.Timestamp,
+					FinalEnergy = entry.Energy,
+					GateUnlocked = entry.Gate
+				});
 			}
 
-			// Sort by peak allies descending, then by duration ascending
-			HighScores.Sort((a, b) =>
-			{
-				int cmp = b.PeakAllies.CompareTo(a.PeakAllies);
-				if (cmp != 0) return cmp;
-				return a.DurationSeconds.CompareTo(b.DurationSeconds);
-			});
+			SortHighScores();
 		}
 		catch (System.Exception ex)
 		{
@@ -183,88 +170,24 @@ public static class GameSettings
 		}
 	}
 
-	private static HighScoreEntry? ParseHighScoreEntry(string json)
+	private sealed class HighScoreDto
 	{
-		try
+		[JsonPropertyName("peak")] public int Peak { get; set; }
+		[JsonPropertyName("duration")] public float Duration { get; set; }
+		[JsonPropertyName("mode")] public string Mode { get; set; } = "";
+		[JsonPropertyName("ts")] public long Timestamp { get; set; }
+		[JsonPropertyName("energy")] public float Energy { get; set; }
+		[JsonPropertyName("gate")] public bool Gate { get; set; }
+	}
+
+	private static void SortHighScores()
+	{
+		HighScores.Sort((a, b) =>
 		{
-			// Very simple parser for our known format
-			int peak = ExtractInt(json, "peak");
-			float duration = ExtractFloat(json, "duration");
-			string mode = ExtractString(json, "mode");
-			long ts = ExtractLong(json, "ts");
-			float energy = ExtractFloat(json, "energy");
-			bool gate = ExtractBool(json, "gate");
-
-			return new HighScoreEntry
-			{
-				PeakAllies = peak,
-				DurationSeconds = duration,
-				Mode = mode,
-				Timestamp = ts,
-				FinalEnergy = energy,
-				GateUnlocked = gate
-			};
-		}
-		catch
-		{
-			return null;
-		}
-	}
-
-	private static int ExtractInt(string json, string key)
-	{
-		string pattern = $"\"{key}\":";
-		int idx = json.IndexOf(pattern);
-		if (idx < 0) return 0;
-		idx += pattern.Length;
-		int end = json.IndexOfAny(new[] { ',', '}' }, idx);
-		if (end < 0) end = json.Length;
-		return int.TryParse(json.Substring(idx, end - idx).Trim(), out int v) ? v : 0;
-	}
-
-	private static float ExtractFloat(string json, string key)
-	{
-		string pattern = $"\"{key}\":";
-		int idx = json.IndexOf(pattern);
-		if (idx < 0) return 0f;
-		idx += pattern.Length;
-		int end = json.IndexOfAny(new[] { ',', '}' }, idx);
-		if (end < 0) end = json.Length;
-		return float.TryParse(json.Substring(idx, end - idx).Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v) ? v : 0f;
-	}
-
-	private static string ExtractString(string json, string key)
-	{
-		string pattern = $"\"{key}\":\"";
-		int idx = json.IndexOf(pattern);
-		if (idx < 0) return "";
-		idx += pattern.Length;
-		int end = json.IndexOf('"', idx);
-		if (end < 0) return "";
-		return json.Substring(idx, end - idx);
-	}
-
-	private static long ExtractLong(string json, string key)
-	{
-		string pattern = $"\"{key}\":";
-		int idx = json.IndexOf(pattern);
-		if (idx < 0) return 0;
-		idx += pattern.Length;
-		int end = json.IndexOfAny(new[] { ',', '}' }, idx);
-		if (end < 0) end = json.Length;
-		return long.TryParse(json.Substring(idx, end - idx).Trim(), out long v) ? v : 0;
-	}
-
-	private static bool ExtractBool(string json, string key)
-	{
-		string pattern = $"\"{key}\":";
-		int idx = json.IndexOf(pattern);
-		if (idx < 0) return false;
-		idx += pattern.Length;
-		int end = json.IndexOfAny(new[] { ',', '}' }, idx);
-		if (end < 0) end = json.Length;
-		string val = json.Substring(idx, end - idx).Trim().ToLowerInvariant();
-		return val == "true";
+			int cmp = b.PeakAllies.CompareTo(a.PeakAllies);
+			if (cmp != 0) return cmp;
+			return a.DurationSeconds.CompareTo(b.DurationSeconds);
+		});
 	}
 
 	public static void AddHighScore(int peakAllies, float durationSeconds, string mode, float finalEnergy, bool gateUnlocked)
@@ -281,13 +204,7 @@ public static class GameSettings
 
 		HighScores.Add(entry);
 
-		// Sort and trim
-		HighScores.Sort((a, b) =>
-		{
-			int cmp = b.PeakAllies.CompareTo(a.PeakAllies);
-			if (cmp != 0) return cmp;
-			return a.DurationSeconds.CompareTo(b.DurationSeconds);
-		});
+		SortHighScores();
 
 		if (HighScores.Count > MaxHighScores)
 			HighScores.RemoveRange(MaxHighScores, HighScores.Count - MaxHighScores);
@@ -299,28 +216,26 @@ public static class GameSettings
 	{
 		try
 		{
-			// Build JSON manually for simplicity
-			var sb = new StringBuilder();
-			sb.Append('[');
-			for (int i = 0; i < HighScores.Count; i++)
+			var entries = new List<HighScoreDto>(HighScores.Count);
+			foreach (HighScoreEntry hs in HighScores)
 			{
-				var hs = HighScores[i];
-				if (i > 0) sb.Append(',');
-				sb.Append('{');
-				sb.Append($"\"peak\":{hs.PeakAllies},");
-				sb.Append($"\"duration\":{hs.DurationSeconds.ToString("0.00", CultureInfo.InvariantCulture)},");
-				sb.Append($"\"mode\":\"{hs.Mode}\",");
-				sb.Append($"\"ts\":{hs.Timestamp},");
-				sb.Append($"\"energy\":{hs.FinalEnergy.ToString("0.00", CultureInfo.InvariantCulture)},");
-				sb.Append($"\"gate\":{hs.GateUnlocked.ToString().ToLowerInvariant()}");
-				sb.Append('}');
+				entries.Add(new HighScoreDto
+				{
+					Peak = hs.PeakAllies,
+					Duration = hs.DurationSeconds,
+					Mode = hs.Mode,
+					Timestamp = hs.Timestamp,
+					Energy = hs.FinalEnergy,
+					Gate = hs.GateUnlocked
+				});
 			}
-			sb.Append(']');
+
+			string json = JsonSerializer.Serialize(entries);
 
 			using var file = FileAccess.Open(HighScoresPath, FileAccess.ModeFlags.Write);
 			if (file != null)
 			{
-				file.StoreString(sb.ToString());
+				file.StoreString(json);
 			}
 			else
 			{
