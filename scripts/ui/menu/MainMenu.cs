@@ -835,7 +835,6 @@ public partial class MainMenu : Control
 	{
 		// Obter IP local da máquina
 		string localIp = GetLocalIpAddress();
-		int httpPort = NetworkPoseServer.DefaultHttpPort;
 
 		Control networkPanel = new Control
 		{
@@ -849,6 +848,8 @@ public partial class MainMenu : Control
 			OffsetTop = 250.0f,
 			OffsetBottom = 430.0f,
 			MouseFilter = MouseFilterEnum.Ignore,
+			// Só faz sentido quando o último modo jogado foi REDE LOCAL.
+			Visible = GameSettings.SelectedInputMode == InputMode.Network,
 		};
 
 		AddChild(networkPanel);
@@ -868,13 +869,13 @@ public partial class MainMenu : Control
 		kicker.Position = new Vector2(24.0f, 14.0f);
 		panel.AddChild(kicker);
 
-		Label ipLabel = MakeLabel(localIp + ":" + httpPort, _fontTitle, 24, Text, true);
+		Label ipLabel = MakeLabel(localIp, _fontTitle, 24, Text, true);
 		ipLabel.Position = new Vector2(24.0f, 42.0f);
 		ipLabel.Size = new Vector2(300.0f, 0.0f);
 		panel.AddChild(ipLabel);
 
 		Label hint = MakeLabel(
-			"Escaneie o QR ou acesse http://" + localIp + ":" + httpPort,
+			"Ao iniciar a batalha, escaneie o QR Code exibido na tela.",
 			_fontBody,
 			12,
 			Muted
@@ -894,19 +895,6 @@ public partial class MainMenu : Control
 		hint2.Size = new Vector2(220.0f, 0.0f);
 		hint2.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		panel.AddChild(hint2);
-
-		// O QR do menu já carrega o token da sessão; a URL sem token
-		// seria recusada (403) quando acessada pela rede local.
-		QRCodeDisplay qr = new QRCodeDisplay
-		{
-			Name = "MenuQRCode",
-			ModuleSize = 3,
-			VisibleQR = true,
-		};
-
-		panel.AddChild(qr);
-		qr.SetUrl(NetworkSession.BuildUrl(localIp, httpPort));
-		qr.Position = new Vector2(392.0f - qr.Size.X - 18.0f, 24.0f);
 	}
 
 	private string GetLocalIpAddress()

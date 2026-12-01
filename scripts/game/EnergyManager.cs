@@ -285,15 +285,26 @@ public partial class EnergyManager : Node
 		{
 			_lowParticipationTimer += (float)delta;
 
-			if (_lowParticipationTimer >= AdaptiveThresholdSeconds && !_gateRelaxed)
+			if (!_gateRelaxed &&
+				AdaptiveGate.ShouldRelax(
+					AdaptiveDifficultyEnabled,
+					GateUnlocked,
+					SourceUsable,
+					headcountOk,
+					_lowParticipationTimer,
+					AdaptiveThresholdSeconds))
 			{
 				RelaxMinPeople();
 			}
 			else if (_gateRelaxed)
 			{
 			 // Já relaxado, continuar reduzindo lentamente se ainda não atingiu o mínimo
-				float reduction = AdaptiveReductionRate * (float)delta;
-				int newMin = Mathf.Max(AdaptiveMinPeople, Mathf.CeilToInt(MinPeople - reduction));
+				int newMin = AdaptiveGate.ReducedMinPeople(
+					MinPeople,
+					AdaptiveMinPeople,
+					AdaptiveReductionRate,
+					(float)delta
+				);
 				if (newMin < MinPeople)
 				{
 					MinPeople = newMin;
@@ -317,7 +328,7 @@ public partial class EnergyManager : Node
 		if (_gateRelaxed)
 			return;
 
-		int newMin = Mathf.Max(AdaptiveMinPeople, _originalMinPeople - 1);
+		int newMin = AdaptiveGate.RelaxedMinPeople(_originalMinPeople, AdaptiveMinPeople);
 		if (newMin < MinPeople)
 			MinPeople = newMin;
 

@@ -406,7 +406,7 @@ public partial class NetworkPoseServer : Node
 		IReadOnlyList<IPAddress> lanAddresses = NetworkAddress.GetLanIPv4Addresses();
 		string lastError = null;
 
-		for (int port = HttpPort; port < HttpPort + 11; port++)
+		foreach (int port in NetworkPorts.Candidates(HttpPort))
 		{
 			List<string> lanPrefixes = BuildHttpPrefixes(port, lanAddresses);
 
@@ -457,7 +457,7 @@ public partial class NetworkPoseServer : Node
 		}
 
 		GD.PrintErr(
-			$"NetworkPoseServer: HTTP não iniciou nas portas {HttpPort}–{HttpPort + 10}. " +
+			$"NetworkPoseServer: HTTP não iniciou nas portas {HttpPort}–{NetworkPorts.LastCandidate(HttpPort)}. " +
 			$"Último erro: {lastError}"
 		);
 		return false;
@@ -500,7 +500,7 @@ public partial class NetworkPoseServer : Node
 
 		string lastError = null;
 
-		for (int port = TcpPort; port < TcpPort + 11; port++)
+		foreach (int port in NetworkPorts.Candidates(TcpPort))
 		{
 			try
 			{
@@ -1096,40 +1096,17 @@ public partial class NetworkPoseServer : Node
 
 	private bool ApplyTcpMessage(ClientEntry entry, string json)
 	{
-		json = json.Trim();
-		if (json.Length == 0)
+		if (!NetworkMessage.TryParseRaise(json, out int raised))
 			return false;
 
-		try
+		lock (_sync)
 		{
-			using var doc = JsonDocument.Parse(json);
-
-			if (doc.RootElement.ValueKind != JsonValueKind.Object)
-				return false;
-
-			int raised = 0;
-			if (doc.RootElement.TryGetProperty("raised", out var r) &&
-				r.ValueKind == JsonValueKind.Number &&
-				r.TryGetInt32(out var rv))
-			{
-				raised = rv;
-			}
-
-			raised = Math.Clamp(raised, 0, 100);
-
-			lock (_sync)
-			{
-				entry.Raised = raised;
-				entry.LastSeen = DateTime.UtcNow;
-				RecalculateTotal();
-			}
-
-			return true;
+			entry.Raised = raised;
+			entry.LastSeen = DateTime.UtcNow;
+			RecalculateTotal();
 		}
-		catch (JsonException)
-		{
-			return false;
-		}
+
+		return true;
 	}
 
 	// ------------------------------------------------------------------

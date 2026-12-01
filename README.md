@@ -5,7 +5,7 @@ Demonstração em Godot 4.7 (C#) com o Goku carregando uma Genki Dama em uma cen
 ## Requisitos
 
 - Godot 4.7.2 Mono (C#)
-- .NET SDK 8.0 ou superior (o projeto de testes usa `net10.0`; use SDK 10.0+ para rodá-los)
+- .NET SDK 8.0 ou superior (jogo e testes compilam para `net8.0`; o SDK 10 também serve)
 - Python 3.10+ com OpenCV e rtmlib (opcional; apenas para o serviço de pose com câmera)
 
 ## Como executar
@@ -236,7 +236,7 @@ usa a câmera nesse modo: o `PoseServiceManager` é desligado e o
 agregado.
 
 1. Inicie a batalha em **REDE LOCAL**.
-2. Escaneie o QR Code exibido no menu/HUD ou acesse `http://<ip-da-lan>:8080`.
+2. Escaneie o QR Code exibido na batalha ou acesse `http://<ip-da-lan>:8080`.
 3. Mantenha o botão pressionado na página para doar energia.
 
 O QR Code inclui um **token aleatório por sessão**. Acesso por loopback (o
@@ -442,7 +442,7 @@ O arquivo JSON é uma lista de frames:
 dotnet test "Genki Dama.sln" --nologo
 ```
 
-A suíte roda sem o Godot e cobre as regras puras: gate de participação e acúmulo de energia (`EnergyGate`), (de)serialização e ordenação dos high scores (`HighScoreCodec`), conversão dos modos de entrada e token/URL do modo rede. O projeto de testes usa `net10.0`; o jogo continua compilando para `net8.0`.
+A suíte roda sem o Godot e cobre as regras puras: gate de participação e acúmulo de energia (`EnergyGate`), dificuldade adaptativa (`AdaptiveGate`), (de)serialização e ordenação dos high scores (`HighScoreCodec`), conversão dos modos de entrada, token/URL do modo rede, faixa de portas de fallback (`NetworkPorts`) e leitura das mensagens TCP (`NetworkMessage`). Jogo e testes compilam para `net8.0`; com `RollForward` a suíte roda também em runtimes mais novos.
 
 ### Teste de fumaça
 
