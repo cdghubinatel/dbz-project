@@ -135,4 +135,44 @@ public class DuelFlowTests
 
         Assert.That(flow.Phase, Is.EqualTo(DuelPhase.MatchResult));
     }
+
+    [Test]
+    public void Fizzle_blocks_fire_for_one_second()
+    {
+        DuelFlow flow = InFight();
+
+        flow.RegisterFire(new FireEvent(A, 0.1f, 101.0, true));
+        flow.RegisterFire(new FireEvent(A, 0.5f, 101.5, false));
+        flow.Tick(102.0);
+
+        Assert.That(flow.HpB, Is.EqualTo(100));
+
+        flow.RegisterFire(new FireEvent(A, 0.5f, 102.2, false));
+        flow.Tick(102.5);
+
+        Assert.That(flow.HpB, Is.EqualTo(70));
+    }
+
+    [Test]
+    public void Sudden_death_does_not_end_on_timeout()
+    {
+        DuelFlow flow = InFight();
+        flow.ApplyDamage(B, 100);      // 1-0
+        flow.Tick(101.0);
+        flow.Advance(110.0);
+        flow.Tick(113.0);
+        flow.ApplyDamage(A, 100);      // 1-1
+        flow.Tick(114.0);
+        flow.Advance(120.0);
+        flow.Tick(123.0);
+        flow.Tick(123.0 + DuelRules.RoundSeconds); // 2-2
+        flow.Advance(170.0);
+        flow.Tick(173.0);
+
+        flow.Tick(173.0 + DuelRules.RoundSeconds + 1.0);
+
+        Assert.That(flow.Phase, Is.EqualTo(DuelPhase.Fight));
+        Assert.That(flow.WinsA, Is.EqualTo(2));
+        Assert.That(flow.WinsB, Is.EqualTo(2));
+    }
 }

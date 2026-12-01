@@ -31,9 +31,7 @@ public partial class DuelDirector : Node3D
 	public override void _Ready()
 	{
 		GameSettings.EnsureLoaded();
-		_autoplay =
-			OS.GetEnvironment("DUEL_AUTOPLAY") == "1"
-			|| GameSettings.SelectedInputMode == InputMode.Keyboard;
+		_autoplay = OS.GetEnvironment("DUEL_AUTOPLAY") == "1";
 
 		BuildWorld();
 		BuildCamera();
@@ -107,12 +105,18 @@ public partial class DuelDirector : Node3D
 
 		if (fizzle)
 		{
+			_flow.RegisterFire(new FireEvent(duelistId, charge, _clock, true));
 			_hud.SetCenter("FIZZLE!");
 			GD.Print("Duel: fizzle.");
 			return;
 		}
 
 		_flow.RegisterFire(new FireEvent(duelistId, charge, _clock, false));
+
+		if (duelistId == "goku")
+			(_inputB as CpuDuelistInput)?.NotifyOpponentFire(_clock);
+		else
+			(_inputA as CpuDuelistInput)?.NotifyOpponentFire(_clock);
 		attacker.Fire(charge, defender.GlobalPosition);
 		_beam.Fire(attacker.BeamOrigin.GlobalPosition, defender.GlobalPosition + Vector3.Up * 1.5f, charge);
 		GD.Print($"Duel: disparo de {duelistId} com carga {charge:0.00}.");
@@ -120,7 +124,7 @@ public partial class DuelDirector : Node3D
 
 	private void SyncDamage()
 	{
-		if (_flow.HpA != _hpA)
+		if (_flow.HpA < _hpA)
 		{
 			_hpA = _flow.HpA;
 			_goku.SetHp(_hpA);
@@ -128,7 +132,7 @@ public partial class DuelDirector : Node3D
 			GD.Print($"Duel: dano em goku, HP {_hpA}.");
 		}
 
-		if (_flow.HpB != _hpB)
+		if (_flow.HpB < _hpB)
 		{
 			_hpB = _flow.HpB;
 			_buu.SetHp(_hpB);
@@ -145,7 +149,19 @@ public partial class DuelDirector : Node3D
 
 		Node3D impact = scene.Instantiate<Node3D>();
 		AddChild(impact);
-		impact.GlobalPosition = target.GlobalPosition + Vector3.Up * 1.4f;
+		Vector3 position = target.GlobalPosition + Vector3.Up * 1.4f;
+		impact.GlobalPosition = position;
+
+		if (impact is ImpactBurst burst)
+			burst.Play(position);
+
+		GetTree()
+			.CreateTimer(1.2)
+			.Timeout += () =>
+			{
+				if (GodotObject.IsInstanceValid(impact))
+					impact.QueueFree();
+			};
 	}
 
 	private void HandlePhaseChange(DuelPhase before)
@@ -157,8 +173,16 @@ public partial class DuelDirector : Node3D
 
 		switch (_flow.Phase)
 		{
+			case DuelPhase.Countdown:
+				_hpA = _flow.HpA;
+				_hpB = _flow.HpB;
+				_hud.SetCenter("CARREGUE!");
+				break;
+
 			case DuelPhase.Fight:
 				_hud.SetCenter("LUTE!");
+				_inputA.ResetPending();
+				_inputB.ResetPending();
 				(_inputA as CpuDuelistInput)?.ResetForRound();
 				(_inputB as CpuDuelistInput)?.ResetForRound();
 				_goku.ResetForRound();
@@ -174,7 +198,12 @@ public partial class DuelDirector : Node3D
 				break;
 
 			case DuelPhase.MatchResult:
-				string winner = _flow.WinsA > _flow.WinsB ? "GOKU VENCE!" : "KID BUU VENCE!";
+				string winner =
+					_flow.WinsA == _flow.WinsB
+						? "EMPATE!"
+						: _flow.WinsA > _flow.WinsB
+							? "GOKU VENCE!"
+							: "KID BUU VENCE!";
 				_hud.SetCenter(winner);
 				GD.Print($"Duel: resultado — {winner}");
 				break;
@@ -254,7 +283,14 @@ public partial class DuelDirector : Node3D
 		_pose = new DuelPoseSource { Name = "DuelPoseSource" };
 		AddChild(_pose);
 
-		_inputA = new PoseDuelistInput(twoPlayers ? "left" : "center");
+		bool keyboard = OS.GetEnvironment("DUEL_KEYS") == "1";
+
+		_inputA = keyboard
+			? new KeyboardDuelistInput()
+			: new PoseDuelistInput(twoPlayers ? "left" : "center");
 		_inputB = twoPlayers ? new PoseDuelistInput("right") : new CpuDuelistInput(29);
+
+		if (keyboard)
+			GD.Print("Duel: teclado de desenvolvimento (C carrega, F dispara).");
 	}
 }

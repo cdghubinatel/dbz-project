@@ -31,6 +31,7 @@ public sealed class DuelFlow
 	private readonly string _idB;
 	private readonly Dictionary<string, FireEvent> _pending = new();
 	private readonly Dictionary<string, double> _lastFireAt = new();
+	private double _lastFizzleAt = double.NegativeInfinity;
 
 	public DuelFlow(string idA, string idB)
 	{
@@ -84,13 +85,23 @@ public sealed class DuelFlow
 		if (Phase != DuelPhase.Fight)
 			return;
 
-		if (now - _fightStartedAt >= DuelRules.RoundSeconds)
+		// Morte súbita só termina por dano; o tempo não decide.
+		if (!IsSuddenDeath && now - _fightStartedAt >= DuelRules.RoundSeconds)
 			EndRound(DuelRules.RoundOutcome(HpA, HpB));
 	}
 
 	public void RegisterFire(FireEvent fire)
 	{
-		if (Phase != DuelPhase.Fight || fire.Fizzle)
+		if (Phase != DuelPhase.Fight)
+			return;
+
+		if (fire.Fizzle)
+		{
+			_lastFizzleAt = fire.AtSeconds;
+			return;
+		}
+
+		if (fire.AtSeconds - _lastFizzleAt < DuelRules.FizzleCooldownSeconds)
 			return;
 
 		if (_lastFireAt.TryGetValue(fire.DuelistId, out double last))

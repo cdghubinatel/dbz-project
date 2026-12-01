@@ -1,3 +1,4 @@
+using Godot;
 using System;
 using System.Linq;
 
@@ -8,6 +9,7 @@ public interface IDuelistInput
 	float Charge { get; }
 	void Update(DuelPoseFrame frame, double now);
 	bool TryConsumeFire(out float charge, out bool fizzle);
+	void ResetPending();
 }
 
 /// <summary>Lê o slot do protocolo v2 e dispara quando `fire_seq` muda.</summary>
@@ -19,6 +21,7 @@ public sealed class PoseDuelistInput : IDuelistInput
 	private bool _pending;
 	private float _pendingCharge;
 	private bool _pendingFizzle;
+	private string _lastGesture = "";
 
 	public PoseDuelistInput(string slot)
 	{
@@ -43,14 +46,27 @@ public sealed class PoseDuelistInput : IDuelistInput
 		Charge = person.Charge;
 
 		string track = $"{person.Id}";
-		if (track != _lastTrack)
+		bool newTrack =
+			track != _lastTrack || person.FireSeq < _lastFireSeq;
+
+		if (newTrack)
 		{
-			// Track novo (reentrada ou reinício do serviço): adota o contador
-			// atual como base para não disparar um evento fantasma.
+			// Track novo ou contador reiniciado: adota o estado atual como base
+			// para não disparar um evento fantasma.
 			_lastTrack = track;
 			_lastFireSeq = person.FireSeq;
+			_lastGesture = person.Gesture;
 			return;
 		}
+
+		if (person.Gesture == "fizzle" && _lastGesture != "fizzle")
+		{
+			_pending = true;
+			_pendingCharge = person.Charge;
+			_pendingFizzle = true;
+		}
+
+		_lastGesture = person.Gesture;
 
 		if (person.FireSeq == _lastFireSeq)
 			return;
@@ -58,7 +74,7 @@ public sealed class PoseDuelistInput : IDuelistInput
 		_lastFireSeq = person.FireSeq;
 		_pending = true;
 		_pendingCharge = person.Charge;
-		_pendingFizzle = person.Gesture == "fizzle";
+		_pendingFizzle = false;
 	}
 
 	public bool TryConsumeFire(out float charge, out bool fizzle)
@@ -72,6 +88,11 @@ public sealed class PoseDuelistInput : IDuelistInput
 		_pending = false;
 		return true;
 	}
+
+	public void ResetPending()
+	{
+		_pending = false;
+	}
 }
 
 /// <summary>IA simples: carrega e dispara ao atingir um limiar sorteado.</summary>
@@ -80,6 +101,7 @@ public sealed class CpuDuelistInput : IDuelistInput
 	private readonly Random _random;
 	private float _threshold;
 	private double _lastNow = -1.0;
+	private double _scheduledFireAt = double.PositiveInfinity;
 	private float _charge;
 
 	public CpuDuelistInput(int seed)
@@ -101,6 +123,13 @@ public sealed class CpuDuelistInput : IDuelistInput
 
 		double delta = Math.Clamp(now - _lastNow, 0.0, 0.5);
 		_lastNow = now;
+
+		if (now >= _scheduledFireAt)
+		{
+			_charge = Math.Min(1.0f, _charge + (float)delta * 3.0f);
+			return;
+		}
+
 		_charge = Math.Min(1.0f, _charge + (float)delta / 2.0f);
 	}
 
@@ -109,23 +138,86 @@ public sealed class CpuDuelistInput : IDuelistInput
 		charge = _charge;
 		fizzle = false;
 
-		if (_charge < _threshold)
+		bool scheduled = _lastNow >= _scheduledFireAt;
+		if (!scheduled && _charge < _threshold)
 			return false;
 
 		_charge = 0.0f;
+		_scheduledFireAt = double.PositiveInfinity;
 		RollThreshold();
 		return true;
+	}
+
+	public void NotifyOpponentFire(double now)
+	{
+		double delay = 0.15 + _random.NextDouble() * 0.20;
+		_scheduledFireAt = now + delay;
 	}
 
 	public void ResetForRound()
 	{
 		_charge = 0.0f;
 		_lastNow = -1.0;
+		_scheduledFireAt = double.PositiveInfinity;
 		RollThreshold();
+	}
+
+	public void ResetPending()
+	{
+		_scheduledFireAt = double.PositiveInfinity;
 	}
 
 	private void RollThreshold()
 	{
 		_threshold = 0.55f + (float)_random.NextDouble() * 0.40f;
+	}
+}
+
+/// <summary>
+/// Entrada de teclado apenas para desenvolvimento (flag DUEL_KEYS=1):
+/// C carrega, F dispara. Não substitui a câmera na operação.
+/// </summary>
+public sealed class KeyboardDuelistInput : IDuelistInput
+{
+	private double _lastNow = -1.0;
+	private bool _fireWasDown;
+	private float _charge;
+
+	public bool OutOfFrame => false;
+	public float Charge => _charge;
+
+	public void Update(DuelPoseFrame frame, double now)
+	{
+		if (_lastNow < 0.0)
+			_lastNow = now;
+
+		double delta = System.Math.Clamp(now - _lastNow, 0.0, 0.5);
+		_lastNow = now;
+
+		if (Input.IsKeyPressed(Key.C))
+			_charge = System.Math.Min(1.0f, _charge + (float)delta / 2.0f);
+		else
+			_charge = System.Math.Max(0.0f, _charge - (float)delta * 0.15f);
+	}
+
+	public bool TryConsumeFire(out float charge, out bool fizzle)
+	{
+		charge = _charge;
+		fizzle = _charge < DuelRules.MinCharge;
+
+		bool down = Input.IsKeyPressed(Key.F);
+		bool pressed = down && !_fireWasDown;
+		_fireWasDown = down;
+
+		if (!pressed)
+			return false;
+
+		_charge = 0.0f;
+		return true;
+	}
+
+	public void ResetPending()
+	{
+		_fireWasDown = false;
 	}
 }

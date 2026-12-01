@@ -18,6 +18,7 @@ public static class DuelRules
 	public const int MaxHp = 100;
 	public const float MinCharge = 0.25f;
 	public const float FireCooldownSeconds = 0.6f;
+	public const float FizzleCooldownSeconds = 1.0f;
 	public const float ClashWindowSeconds = 0.2f;
 	public const float RoundSeconds = 45.0f;
 	public const int WinsToTakeMatch = 2;
@@ -53,8 +54,7 @@ public static class DuelRules
 	}
 
 	public static bool MatchIsOver(int winsA, int winsB) =>
-		(winsA >= WinsToTakeMatch || winsB >= WinsToTakeMatch)
-		&& !(winsA == WinsToTakeMatch && winsB == WinsToTakeMatch);
+		(winsA >= WinsToTakeMatch || winsB >= WinsToTakeMatch) && winsA != winsB;
 
 	public static bool NeedsSuddenDeath(int winsA, int winsB) =>
 		winsA == WinsToTakeMatch && winsB == WinsToTakeMatch;

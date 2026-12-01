@@ -50,6 +50,15 @@ O duelo sobe o serviço com:
 --duel-slots left_right # 2 jogadores
 ```
 
+## Teclas de desenvolvimento
+
+Sem câmera, `DUEL_KEYS=1` troca a entrada do jogador A pelo teclado:
+
+- **C** carrega;
+- **F** dispara (vira fizzle abaixo de 25%).
+
+É uma ferramenta de depuração, não o modo de operação.
+
 ## Replay e autoplay
 
 Sem câmera, o serviço em replay exercita o caminho completo:

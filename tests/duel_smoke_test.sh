@@ -17,7 +17,8 @@ DUEL_AUTOPLAY=1 "$GODOT_BIN" \
   2>&1 | tee "$LOG"
 
 grep -q "Duel: round iniciado" "$LOG"
-grep -q "Duel: dano" "$LOG"
+grep -qE "Duel: dano em .* HP ([0-9]|[1-9][0-9])\.$" "$LOG"
+grep -q "Duel: resultado" "$LOG"
 
 if grep -qE "^(ERROR|SCRIPT ERROR)" "$LOG"; then
   echo "Duelo smoke falhou: erros de script no log." >&2
