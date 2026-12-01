@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://bgnqcflx3uao5"]
+
+[ext_resource type="PackedScene" uid="uid://dr00rmfnqufg7" path="res://scenes/game/Main.tscn" id="1_main"]
+[ext_resource type="Script" uid="uid://dao7j5cusy73j" path="res://scripts/input/PoseRaisedPersonSource.cs" id="2_pose"]
+[ext_resource type="Script" uid="uid://c5vcpbw8ll7u8" path="res://scripts/game/PoseServiceManager.cs" id="3_pose_mgr"]
+[ext_resource type="Script" uid="uid://xopcnyg7d448" path="res://scripts/network/NetworkPoseServer.cs" id="4_net"]
+
+[node name="MainCamera" unique_id=514945244 instance=ExtResource("1_main")]
+
+[node name="PoseInput" type="Node" parent="." index="12" unique_id=1714615675]
+script = ExtResource("2_pose")
+
+[node name="PoseServiceManager" type="Node" parent="." index="13" unique_id=714861469]
+script = ExtResource("3_pose_mgr")
+
+[node name="NetworkServer" type="Node" parent="." index="14" unique_id=714861470]
+script = ExtResource("4_net")

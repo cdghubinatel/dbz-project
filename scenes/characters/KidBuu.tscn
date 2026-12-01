@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bod0k5mn0fu6u" path="res://assets/characters/kid_buu/kid_buu.fbx" id="1_model"]
+[ext_resource type="Script" path="res://scripts/characters/KidBuuController.cs" id="2_controller"]
+
+[node name="KidBuu" type="Node3D"]
+script = ExtResource("2_controller")
+
+[node name="Model" parent="." instance=ExtResource("1_model")]

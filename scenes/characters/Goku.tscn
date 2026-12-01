@@ -1,0 +1,102 @@
+[gd_scene format=3 uid="uid://d1cxjvf78ubw"]
+
+[ext_resource type="PackedScene" uid="uid://qb8v64v6uun7" path="res://assets/characters/source/goku_genki_dama.fbx" id="1_14kcy"]
+[ext_resource type="Script" uid="uid://0du0dk2mhha6" path="res://scripts/characters/GokuController.cs" id="2_4qyjc"]
+[ext_resource type="Script" uid="uid://p5txa5dqdvo2" path="res://scripts/effects/FlameAura.cs" id="3_emwx7"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ucufk"]
+emission_shape = 3
+emission_box_extents = Vector3(25, 45, 15)
+use_rotation_3d = true
+rotation_3d_min = Vector3(0, 0, 0)
+rotation_3d_max = Vector3(0, 0, 0)
+direction = Vector3(0, 1, 0)
+initial_velocity_min = 1.3
+initial_velocity_max = 2.5
+gravity = Vector3(0, 0, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_emwx7"]
+albedo_color = Color(0.6509804, 1, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_4qyjc"]
+material = SubResource("StandardMaterial3D_emwx7")
+radius = 0.03
+height = 0.06
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_emwx7"]
+
+[node name="Goku" unique_id=1776483952 instance=ExtResource("1_14kcy")]
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, 0, 0)
+script = ExtResource("2_4qyjc")
+
+[node name="Skeleton3D" parent="." index="0" unique_id=1115559555]
+bones/0/position = Vector3(0.018238531, 42.22319, -0.14603579)
+bones/0/rotation = Quaternion(-0.03335566, -0.019602, -0.009966885, 0.9992016)
+bones/1/rotation = Quaternion(-0.06132877, 7.155882e-05, 0.005888081, 0.99810034)
+bones/2/rotation = Quaternion(0.012071943, -0.000116884425, 0.008508879, 0.9998909)
+bones/3/rotation = Quaternion(0.01207327, -0.00014334916, 0.008506069, 0.9998909)
+bones/4/rotation = Quaternion(0.14832093, 0.0035475069, -0.008246567, 0.9888986)
+bones/5/rotation = Quaternion(-0.13283241, 0.0060153315, 0.005820326, 0.9911032)
+bones/7/rotation = Quaternion(-0.538903, -0.4394859, 0.61335194, -0.37447986)
+bones/8/rotation = Quaternion(0.41527012, 0.27594075, 0.21377803, 0.84006345)
+bones/9/rotation = Quaternion(0.024003496, -0.0025637674, 0.16896869, 0.9853258)
+bones/10/rotation = Quaternion(-0.0012735467, -0.21034, -0.086637996, 0.973781)
+bones/11/rotation = Quaternion(0.28444043, 0.036893096, 0.29913497, 0.9100828)
+bones/12/rotation = Quaternion(-0.07904502, -0.07638682, -0.27934873, 0.953877)
+bones/13/rotation = Quaternion(-0.21278277, 0.08394082, 0.09064264, 0.9692582)
+bones/15/rotation = Quaternion(0.36016798, 0.008124277, 0.013072981, 0.9327606)
+bones/16/rotation = Quaternion(0.678012, -0.011038297, -0.16802494, 0.7155037)
+bones/17/rotation = Quaternion(0.4199461, 0.008601564, -0.11247899, 0.90051097)
+bones/19/rotation = Quaternion(0.31089333, -0.003322026, 0.034721676, 0.94980466)
+bones/20/rotation = Quaternion(0.72478676, -0.026674828, -0.17855918, 0.6648979)
+bones/21/rotation = Quaternion(0.42233673, 0.011416186, -0.13974965, 0.89552855)
+bones/23/rotation = Quaternion(0.30886793, -0.01286819, 0.011265842, 0.95095116)
+bones/24/rotation = Quaternion(0.81008315, -0.017854132, -0.2227183, 0.5420731)
+bones/25/rotation = Quaternion(0.5074208, 0.013280697, -0.14927542, 0.8485663)
+bones/27/rotation = Quaternion(0.35264745, -0.09260737, -0.034976523, 0.93050545)
+bones/28/rotation = Quaternion(0.6406663, -0.0068461895, -0.23430376, 0.7311645)
+bones/29/rotation = Quaternion(0.8179319, 0.022590293, -0.28141743, 0.5012796)
+bones/31/rotation = Quaternion(0.54558164, -0.43502674, 0.60798585, 0.3787424)
+bones/32/rotation = Quaternion(0.42558923, -0.12927006, -0.13793032, 0.8849511)
+bones/33/rotation = Quaternion(0.02074093, 0.0023424774, -0.14691219, 0.98892933)
+bones/34/rotation = Quaternion(0.034986395, -0.009857455, 0.05122661, 0.99802536)
+bones/35/rotation = Quaternion(0.29500476, -0.05562088, -0.35912946, 0.88368803)
+bones/36/rotation = Quaternion(-0.064324506, 0.07266469, 0.3101288, 0.9457285)
+bones/37/rotation = Quaternion(-0.22044063, -0.08656412, 0.113975056, 0.96484315)
+bones/39/rotation = Quaternion(0.37399217, -0.014900012, -0.0118372, 0.9272366)
+bones/40/rotation = Quaternion(0.67857474, 0.006935021, 0.16052866, 0.7167418)
+bones/41/rotation = Quaternion(0.42031303, -0.005643475, 0.10383545, 0.9014007)
+bones/43/rotation = Quaternion(0.32514414, 0.0034627756, -0.050290532, 0.94432)
+bones/44/rotation = Quaternion(0.72582567, 0.025074331, 0.18870366, 0.6610139)
+bones/45/rotation = Quaternion(0.42295957, -0.016694969, 0.12759617, 0.8969648)
+bones/47/rotation = Quaternion(0.32282332, 0.019224802, -0.004830309, 0.9462517)
+bones/48/rotation = Quaternion(0.80480564, 0.013498832, 0.23831408, 0.5434263)
+bones/49/rotation = Quaternion(0.5040975, -0.011111646, 0.15714371, 0.84915733)
+bones/51/rotation = Quaternion(0.3662204, 0.096662536, 0.031424113, 0.9249604)
+bones/52/rotation = Quaternion(0.6380207, 0.010138575, 0.24194309, 0.7309517)
+bones/53/rotation = Quaternion(0.81428766, -0.026353119, 0.29771444, 0.49760163)
+bones/55/rotation = Quaternion(0.13488653, 0.059603855, 0.9839268, -0.1007038)
+bones/56/rotation = Quaternion(-0.24153262, -0.06564435, 0.040203396, 0.96733475)
+bones/57/rotation = Quaternion(0.5666979, -0.010187484, -0.011620974, 0.8237807)
+bones/58/rotation = Quaternion(0.2783125, -0.14467421, 0.042444658, 0.9485831)
+bones/60/rotation = Quaternion(-0.12466533, 0.059899773, 0.987033, 0.08146432)
+bones/61/rotation = Quaternion(-0.23588042, 0.03875637, -0.01900379, 0.97082305)
+bones/62/rotation = Quaternion(0.5692104, 0.0007815446, -0.008176672, 0.822151)
+bones/63/rotation = Quaternion(0.2728757, 0.15477708, -0.044529293, 0.9484725)
+
+[node name="Aura" type="Node3D" parent="." index="2" unique_id=1771795885]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 35, 0)
+
+[node name="GPUParticles3D" type="GPUParticles3D" parent="Aura" index="0" unique_id=1919514559]
+amount = 150
+lifetime = 1.2
+process_material = SubResource("ParticleProcessMaterial_ucufk")
+draw_pass_1 = SubResource("SphereMesh_4qyjc")
+
+[node name="FlameAura" type="MeshInstance3D" parent="Aura" index="1" unique_id=320778672 node_paths=PackedStringArray("TargetSkeleton")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
+mesh = SubResource("ArrayMesh_emwx7")
+skeleton = NodePath("../../Skeleton3D")
+script = ExtResource("3_emwx7")
+TargetSkeleton = NodePath("../../Skeleton3D")
+FlameHeight = 0.55

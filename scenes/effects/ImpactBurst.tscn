@@ -1,0 +1,43 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/ImpactBurst.cs" id="1_burst"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_burst"]
+emission_shape = 1
+emission_sphere_radius = 0.5
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 6.0
+initial_velocity_max = 15.0
+gravity = Vector3(0, -4, 0)
+scale_min = 0.35
+scale_max = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_burst"]
+shading_mode = 0
+albedo_color = Color(0.72, 1, 1, 1)
+emission_enabled = true
+emission = Color(0.55, 0.95, 1, 1)
+emission_energy_multiplier = 6.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_burst"]
+material = SubResource("StandardMaterial3D_burst")
+radius = 0.1
+height = 0.2
+
+[node name="ImpactBurst" type="Node3D"]
+script = ExtResource("1_burst")
+
+[node name="Particles" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 220
+lifetime = 1.4
+one_shot = true
+explosiveness = 1.0
+process_material = SubResource("ParticleProcessMaterial_burst")
+draw_pass_1 = SubResource("SphereMesh_burst")
+
+[node name="Flash" type="OmniLight3D" parent="."]
+light_color = Color(0.78, 0.98, 1, 1)
+light_energy = 0.0
+omni_range = 30.0

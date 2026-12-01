@@ -1,0 +1,572 @@
+# Genki Dama
+
+Demonstração em Godot 4.7 (C#) com o Goku carregando uma Genki Dama em uma cena 3D da Kame House. O Kid Buu chega, o Goku faz o discurso inicial, sobe os braços e, ao fim da penúltima fala, a Genki Dama parte para cima do vilão. Ele é eliminado no instante em que a última fala termina.
+
+## Requisitos
+
+- Godot 4.7.2 Mono (C#)
+- .NET SDK 8.0 ou superior
+- Python 3.10+ com OpenCV e rtmlib (opcional; apenas para o serviço de pose com câmera)
+
+## Como executar
+
+Abra o projeto no Godot e pressione **F5**; o menu principal será aberto e o botão **Iniciar Batalha** carrega a cena 3D. Pelo terminal:
+
+```bash
+dotnet build "Genki Dama.sln"
+"$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" --path .
+```
+
+## Menu principal
+
+O jogo abre no **menu principal** (`scenes/ui/menu/MainMenu.tscn`), uma tela inspirada no visual de scouter, nas Esferas do Dragão e na aura de ki de DBZ. A cena é montada em código e inclui:
+
+- Fundo da Kame House com grade de scouter, linhas de velocidade, brasas de ki e vinheta.
+- Uma **Genki Dama animada** com núcleo em gradiente, aura pulsante, raios, anéis de energia e partículas orbitando.
+- Título estilizado com a fonte *Bangers*, subtítulo, missão atual e poder de luta `9.999`.
+- As **sete Esferas do Dragão** acesas no rodapé.
+- Botões animados por foco/teclado: **Iniciar Batalha**, **Como Jogar**, **Configurações**, **Créditos** e **Sair**.
+- Modais de briefing e créditos com a mesma linguagem visual angular do HUD.
+- Trilha sonora com fade-in e transição em fade para a cena da batalha.
+
+### Navegação do menu
+
+| Tecla | Ação |
+| --- | --- |
+| `↑` / `↓` | Navega entre as opções |
+| `Enter` / `Espaço` | Confirma a opção selecionada |
+| `Esc` | Fecha a janela aberta ou volta ao menu |
+| `Q` | Sai do jogo |
+| Mouse | Passar o cursor foca o botão; clique confirma |
+
+## Controles
+
+| Tecla | Ação |
+| --- | --- |
+| `+` / `=` / `KP +` | Adiciona uma pessoa com a mão levantada |
+| `-` / `KP -` | Remove uma pessoa |
+| `R` | Reseta a contagem e a energia |
+| `Esc` | Volta ao menu principal |
+| `F5` | Reinicia a batalha do começo |
+
+## Serviço de pose (câmera)
+
+O jogo não abre a câmera nem executa inferência. Ele consome um serviço local
+que publica o protocolo descrito em [`docs/pose-protocol.md`](docs/pose-protocol.md)
+via UDP em `127.0.0.1:5005`.
+
+O harness do serviço já está em `tools/pose_service/` e implementa:
+
+- captura de câmera ou vídeo (OpenCV opcional);
+- detector de pose RTMPose/RTMDet via `rtmlib` (Apache-2.0, ONNX Runtime em CPU);
+- ROI de participação;
+- filtros de confiança e altura mínima;
+- associação de pessoas entre frames (IoU);
+- confirmação após N acertos e expiração após N falhas;
+- histerese separada para “mãos levantadas” e “mãos abaixadas”;
+- publicação do JSON com `detected`, `raised`, `status`, `fps` e `people`;
+- preview opcional com ROI e caixas;
+- API HTTP local para o menu escolher a câmera e calibrar a área.
+
+O detector `replay` continua disponível para exercitar todo o caminho sem
+câmera:
+
+```bash
+# terminal 1 — replay contínuo com 30 pessoas e ~80% de mãos levantadas
+.venv/bin/python tools/run_pose_service.py \
+  --source none \
+  --detector replay \
+  --replay replays/participation_ready.json \
+  --fps 12
+
+# terminal 2 — jogo consumindo o serviço
+"$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  --path . scenes/game/MainCamera.tscn
+```
+
+Com a câmera e o modelo completo:
+
+```bash
+.venv/bin/python tools/run_pose_service.py \
+  --source camera \
+  --camera-index 0 \
+  --detector pose \
+  --pose-mode lightweight \
+  --pose-device cpu
+```
+
+O modo `lightweight` usa YOLOX-tiny + RTMPose-s e é o ponto de partida para
+totens sem GPU dedicada. `balanced` e `performance` aumentam a precisão ao custo
+de CPU. Os modelos são baixados para `~/.cache/rtmlib` na primeira execução.
+
+Para usar a câmera, crie o ambiente Python do projeto:
+
+```bash
+python3 tools/setup_pose_env.py
+source .venv/bin/activate
+```
+
+O script cria `.venv`, instala OpenCV contrib, ONNX Runtime e rtmlib e verifica
+se `cv2.dnn` carrega. No Windows:
+
+```powershell
+py tools\setup_pose_env.py
+.venv\Scripts\python tools\run_pose_service.py --source camera --detector pose --preview
+```
+
+Manual, sem o script (o rtmlib precisa de `--no-deps`):
+
+```bash
+uv venv .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+uv pip install --python .venv/bin/python --no-deps rtmlib
+```
+
+Sem `uv`, use `python3 -m venv .venv` e `.venv/bin/pip` nos mesmos comandos.
+Não instale `opencv-python`: ele conflita com `opencv-contrib-python` e remove
+`cv2.dnn`, que o rtmlib usa.
+
+Com o ambiente ativo, câmera, OpenCV, rtmlib e ONNX Runtime ficam disponíveis:
+
+```bash
+python tools/run_pose_service.py --source camera --camera-index 0 --detector pose --preview
+```
+
+Ou execute direto pelo interpretador do ambiente, sem ativar:
+
+```bash
+.venv/bin/python tools/run_pose_service.py --source camera --camera-index 0 --detector pose --preview
+```
+
+O detector `null` abre a câmera e mostra a ROI sem inferência; ele continua útil
+para enquadrar e validar a captura.
+
+### Câmera e área pelo menu do jogo
+
+Com o serviço rodando, a tela **CONFIGURAÇÕES** do menu mostra a seção
+**CÂMERA**:
+
+- lista as câmeras detectadas e permite trocar a ativa;
+- mostra o estado do serviço, pessoas detectadas e mãos levantadas;
+- mostra a ROI atual em porcentagem;
+- abre a janela de calibração da área de participação.
+
+A ponte é uma API HTTP local em `127.0.0.1:5006`. O serviço a inicia por padrão;
+use `--no-control` para desativar ou `--control-port` para mudar a porta. Câmera
+e ROI escolhidas pelo menu são salvas no arquivo de configuração padrão do
+serviço e reaproveitadas na próxima execução.
+
+### Calibração da ROI
+
+Pelo menu do jogo (recomendado), use **CALIBRAR ÁREA**. A janela abre no processo
+do serviço, usando a câmera ativa.
+
+Sem o jogo, a ferramenta standalone continua disponível:
+
+```bash
+.venv/bin/python tools/calibrate_roi.py \
+  --source camera \
+  --camera-index 0 \
+  --config ~/.config/genki-dama/pose_service.json
+```
+
+Arraste o retângulo sobre a área de participação, pressione `Enter` para salvar
+e `Esc` para cancelar. A ROI é normalizada (0..1), então continua válida se a
+resolução da câmera mudar.
+
+### Configuração
+
+Os padrões ficam em `tools/pose_service/config.example.json`. Sem `--config`, o
+serviço carrega e salva em `~/.config/genki-dama/pose_service.json` no Linux ou
+`%APPDATA%\genki-dama\pose_service.json` no Windows. A variável
+`GENKI_POSE_CONFIG` sobrescreve esse caminho. Também é possível passar tudo por
+linha de comando:
+
+```bash
+.venv/bin/python tools/run_pose_service.py \
+  --source camera \
+  --camera-index 0 \
+  --detector pose \
+  --pose-mode lightweight \
+  --pose-device cpu \
+  --keypoint-threshold 0.30 \
+  --hand-margin 0.08 \
+  --fps 12 \
+  --roi 0.08,0.10,0.84,0.85 \
+  --min-box-height 0.06 \
+  --track-min-hits 3 \
+  --raised-on 3 \
+  --raised-off 5
+```
+
+`--print-config` mostra a configuração efetiva; `--save-config ARQUIVO` grava;
+`--dry-run` processa sem enviar UDP; `--preview` abre a janela de depuração;
+`--no-control` desativa a API do menu.
+
+### Estados
+
+O serviço publica `warming_up` enquanto aquece, `ok` em operação normal,
+`stale` quando o próprio detector sinaliza atraso e `offline` quando a captura
+ou o detector falham. O jogo também deriva `stale`/`offline` pelo tempo desde o
+último pacote, então uma queda do serviço pausa a energia e mostra
+`SENSOR OFFLINE`.
+
+### Modos de entrada
+
+Ao pressionar **INICIAR BATALHA**, o menu pede o modo da partida:
+
+| Modo | Cena | Contagem |
+|---|---|---|
+| **CÂMERA** | `MainCamera.tscn` | Apenas o serviço de pose. O quadro de atalhos `+`/`-`/`R` fica oculto. |
+| **TECLADO** | `Main.tscn` | Apenas `+` adiciona, `-` remove e `R` reseta. |
+| **CÂMERA + TECLADO** | `MainCamera.tscn` | Soma a contagem da câmera à contribuição manual do teclado. |
+
+O modo escolhido é salvo em `user://settings.cfg` e reaparece como último modo
+na próxima abertura do seletor. Em **CÂMERA + TECLADO**, o teclado adiciona
+pessoas com a mão levantada à contagem da câmera; `R` zera a contribuição manual
+e a energia acumulada.
+
+### Ordem de seleção da fonte
+
+O `EnergyManager` procura fontes na seguinte ordem:
+
+1. `ReplayInput` — replay de desenvolvimento;
+2. `PoseInput` — serviço de câmera;
+3. `EnergyMockInput` — teclado.
+
+O modo escolhido define a cena e como as fontes são combinadas. As cenas
+`Main.tscn` e `MainReplay.tscn` continuam disponíveis como mocks de
+desenvolvimento, sem alterar o código do jogo.
+
+## Configurações
+
+O menu principal tem a opção **Configurações**, que abre uma tela com ajustes persistidos em `user://settings.cfg`.
+
+**Jogabilidade** (aplicados na próxima batalha):
+
+- ativar/desativar o gate de participação;
+- mínimo de pessoas;
+- participação mínima em porcentagem;
+- teto bloqueado enquanto o gate não é cumprido;
+- pessoas efetivas máximas na taxa de carga;
+- taxa de energia por pessoa.
+
+**Usabilidade**:
+
+- volume geral, da música e das vozes;
+- exibir/ocultar o painel do sensor;
+- reduzir movimento (linhas de velocidade, raios e animações do menu);
+- reduzir flashes de tela cheia;
+- restaurar todos os padrões.
+
+As alterações de áudio são aplicadas imediatamente; as de jogabilidade passam a valer quando a batalha é carregada novamente.
+
+## Modo totem
+
+Para feira/totem, use o supervisor:
+
+```bash
+python3 tools/run_totem.py
+```
+
+Ele sobe o serviço de pose com o Python do `.venv`, espera a API de controle
+responder, abre o Godot com `--kiosk` e monitora os dois processos.
+
+O supervisor:
+
+- reinicia o serviço se o processo cair;
+- reinicia se a API de controle parar de responder;
+- reinicia se o serviço ficar `offline` por muito tempo;
+- grava logs com rotação em `logs/` (`totem.log`, `pose_service.log`, `godot.log`);
+- encerra o serviço quando o Godot fecha.
+
+Opções úteis:
+
+```bash
+# desenvolvimento, sem abrir o Godot
+python3 tools/run_totem.py --no-godot --windowed
+
+# sem tela cheia
+python3 tools/run_totem.py --windowed
+
+# ajustar portas, configuração e tempo de recuperação
+python3 tools/run_totem.py \
+  --config ~/.config/genki-dama/pose_service.json \
+  --pose-port 5005 \
+  --control-port 5006 \
+  --health-timeout 8 \
+  --offline-restart-after 30
+```
+
+O menu mostra no topo o estado real do sensor (`ONLINE`, `AQUECENDO`,
+`SINAL INSTÁVEL` ou `OFFLINE`) e, quando online, a contagem `mãos/pessoas`.
+
+### Iniciar automaticamente o serviço de pose
+
+A partir da versão atual, o serviço de pose pode ser iniciado automaticamente quando o jogo carrega no modo **CÂMERA** ou **CÂMERA + TECLADO**, sem precisar rodar o script Python manualmente.
+
+O nó `PoseServiceManager` (em `scripts/game/PoseServiceManager.cs`) é adicionado à cena `MainCamera.tscn` e cuida de:
+
+1. **Iniciar** o serviço Python (`tools/run_pose_service.py`) em background ao carregar a cena.
+2. **Monitorar** a saída do processo (stdout/stderr) nos logs do Godot.
+3. **Encerrar** o serviço automaticamente ao sair da batalha ou fechar o jogo.
+
+#### Configuração
+
+No Inspector do nó `PoseServiceManager` (em `MainCamera.tscn`), você pode ajustar:
+
+| Propriedade | Padrão | Descrição |
+|---|---|---|
+| `PythonExecutable` | `python3` | Comando para o interpretador Python (ex.: `python`, `python3`, `.venv/bin/python`). |
+| `PoseServiceScript` | `tools/run_pose_service.py` | Caminho relativo à raiz do projeto para o script de entrada. |
+| `PoseServiceArgs` | *(vazio)* | Argumentos extras passados ao serviço (ex.: `--detector pose --camera-index 0`). |
+| `AutoStart` | `true` | Inicia automaticamente ao carregar a cena. |
+| `AutoStop` | `true` | Encerra o serviço ao sair da cena. |
+| `StartupDelaySeconds` | `2.0` | Atraso antes de iniciar, para dar tempo ao jogo inicializar. |
+
+#### Exemplo: usar o detector de pose real com câmera padrão
+
+No Inspector do `PoseServiceManager`, defina:
+
+```
+PoseServiceArgs = --detector pose --camera-index 0 --pose-mode lightweight
+```
+
+Ou, para usar o ambiente virtual do projeto:
+
+```
+PythonExecutable = .venv/bin/python
+PoseServiceArgs = --detector pose --camera-index 0
+```
+
+> **Nota:** O serviço de pose precisa das dependências instaladas (`opencv-contrib-python`, `onnxruntime`, `rtmlib`). Veja a seção "Serviço de pose (câmera)" acima para instruções de instalação via `tools/setup_pose_env.py`.
+
+#### Comportamento
+
+- Se o Python não for encontrado ou o script falhar, o erro aparece no log do Godot (`Output` log), mas o jogo continua rodando (a contagem de pessoas ficará em zero até o serviço subir).
+- O serviço roda no mesmo terminal/processo pai do Godot. Em execuções headless ou via supervisor (`run_totem.py`), o `PoseServiceManager` **não** é necessário — o supervisor já gerencia o ciclo de vida.
+- Para desativar o auto-início, desmarque `AutoStart` no Inspector ou remova o nó `PoseServiceManager` da cena.
+
+No Linux, um atalho de autostart pode executar:
+
+```bash
+cd /caminho/do/genki-dama && python3 tools/run_totem.py >> logs/autostart.log 2>&1
+```
+
+Para reinício automático após queda do próprio supervisor, use um serviço
+`systemd` de usuário com `Restart=always`. No Windows, crie um atalho em
+`shell:startup` apontando para o Python e para `tools\run_totem.py`.
+
+O `--kiosk` sozinho continua disponível para abrir o jogo sem o supervisor:
+
+```bash
+"$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  --path . -- --kiosk
+```
+
+Nesse modo o jogo entra em tela cheia e esconde o cursor. Os controles de
+operador continuam disponíveis (`Esc` e `F5`).
+
+## Replay para desenvolvimento
+
+A cena `scenes/game/MainReplay.tscn` executa a batalha com uma fonte de replay em vez do teclado. Ela adiciona um nó `ReplayInput` com `ReplayRaisedPersonSource`, que lê `replays/participation_demo.json` e simula uma plateia de 12 a 30 pessoas com diferentes níveis de participação.
+
+```bash
+"$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  --path . scenes/game/MainReplay.tscn
+```
+
+O arquivo JSON é uma lista de frames:
+
+```json
+[
+  { "time": 0, "detected": 12, "raised": 2, "status": "ok" },
+  { "time": 20, "detected": 30, "raised": 22, "status": "ok" }
+]
+```
+
+- `time`: segundos desde o início do replay.
+- `detected`: pessoas elegíveis na cena/área.
+- `raised`: pessoas com as mãos levantadas.
+- `status`: `ok`, `warming_up`, `stale` ou `offline`.
+
+## Teste de fumaça
+
+O script `tests/smoke_test.sh` compila o projeto, roda a cena de replay em headless e verifica se o gate foi liberado, se a sequência chegou ao fim e se a tela de resultado apareceu.
+
+```bash
+GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  ./tests/smoke_test.sh
+```
+
+Para validar a fonte UDP de preparação da câmera:
+
+```bash
+GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  ./tests/pose_smoke_test.sh
+```
+
+Para validar o serviço de pose (sintaxe, testes unitários e CLI):
+
+```bash
+./tests/pose_service_test.sh
+```
+
+Para o teste ponta a ponta do serviço UDP até o gate e a tela de resultado:
+
+```bash
+GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  ./tests/pose_service_e2e_test.sh
+```
+
+O `EnergyManager` procura um nó `ReplayInput`; se não existir, procura `PoseInput`; por fim usa o `EnergyMockInput`. O menu principal abre `MainCamera.tscn`, então o fluxo normal usa o serviço UDP; `MainReplay.tscn` serve para testar o gate sem câmera e `Main.tscn` mantém o mock de teclado para desenvolvimento.
+
+Os parâmetros do gate ficam no inspetor do `EnergyManager`: `ParticipationGateEnabled`, `MinPeople` (4), `MinParticipation` (0,70), `LockedCap` (0,85) e `MaxEffectivePeople` (8).
+
+As ações de input são centralizadas em `scripts/input/InputActions.cs` (`energy_add`, `energy_remove`, `energy_reset`, `operator_menu`, `operator_restart`). Se o projeto definir essas ações no InputMap, elas têm prioridade; caso contrário, os atalhos padrão são criados em runtime.
+
+Cada pessoa contribui com `0.08` de energia por segundo, até o máximo de `1.0`. A barra no canto superior esquerdo mostra a energia atual e a contagem de mãos levantadas. A energia só é contabilizada **durante o carregamento**: levantar as mãos antes do pedido de Goku não adianta.
+
+O gate de participação exige **pelo menos 4 pessoas** e **70% delas com as mãos levantadas** para liberar os 100%. Enquanto o gate não é cumprido, a barra para em **85%**. No mock de teclado, pressione `+` pelo menos quatro vezes para liberar o carregamento completo.
+
+## HUD estilo Dragon Ball Z
+
+O `GameUI` foi reconstruído em código como um HUD moderno inspirado em scouter, nos jogos clássicos de DBZ e no anime:
+
+- **Painel de ki** com moldura angular, poder de luta dinâmico (`1.000` → `9.999`), barra segmentada com gradiente, brilho, varredura de luz e pulso ao ganhar energia.
+- **Sete Esferas do Dragão** desenhadas em tempo real: cada esfera acende com estrelas próprias conforme a Genki Dama carrega.
+- **Rastreador de missão** que acompanha a fase da sequência (chegada, discurso, carregamento, confronto, ataque e impacto) com etapas em losangos.
+- **Prompt contextual** no rodapé, com o comando `+` pulsando durante o carregamento.
+- **Avisos (toasts)** para marcos de 25%, 50%, 75% e 100%, primeira mão levantada e mudanças de fase.
+- **Feedback de gameplay**: contador de aliados com animação, taxa de ki por segundo (`KI/s`) e números flutuantes `+N` / `-N`.
+- **Sensor de ki**: painel no canto inferior direito com status da fonte (`ONLINE`, `AQUECENDO`, `SINAL INSTÁVEL`, `OFFLINE`), pessoas detectadas, pessoas com as mãos levantadas, participação e o que falta para liberar o cadeado de 100%.
+- **Tela de resultado**: ao fim da batalha, mostra pico de aliados, tempo da batalha e os atalhos `F5`/`Esc`, com retorno automático ao menu após `20 s`.
+- **Efeitos de tela cheia**: vinheta de energia, linhas de velocidade, raios e flash no momento em que a barra enche. Os efeitos usam composição aditiva e crescem junto com a energia.
+- **Atalhos** em keycaps no canto inferior esquerdo e layout responsivo ancorado às bordas.
+
+A interface inteira é montada em `scripts/ui/hud/GameUI.cs`, com os controles desenhados por `HudPanel`, `KiBar`, `DragonBallRow`, `PhasePips` e `EnergyVignette`.
+
+## Sequência
+
+O `Main` é o diretor da cena e conduz tudo em ordem:
+
+1. **Abertura** — a câmera mostra o Buu de frente na praia.
+2. **Chegada do Buu** — o Buu surge (`01_entrada_buu`), salta até o Goku e para quase de frente para ele, com um pequeno ângulo para a câmera.
+3. **Discurso** — a câmera corta para o Goku e o Buu sai de cena. O discurso inicial (`01_pedido_de_energia`) toca inteiro aqui.
+4. **Carregamento** — só quando o discurso termina o Goku começa a subir os braços. Aqui a energia é acumulada com o `+`; antes desta fase a contagem pode aparecer na HUD, mas a barra não sobe.
+5. **Confronto** — ao terminar a fala `04`, a fala `05` começa e a câmera abre para um plano com os dois. O Buu percebe a Genki Dama.
+6. **Ataque** — quando a fala `05` termina, a Genki Dama parte para cima do Buu e cresce. O Goku se vira e arremessa, depois descansa os braços. A fala `06` toca durante a aproximação; ao chegar, o orbe é absorvido pelo corpo do Buu e a energia fica concentrada em um ponto no peito, brilhando cada vez mais. No instante em que a fala termina, esse ponto dá origem a um big bang (`03_buu_recebe_impacto`) e o vilão é destruído junto.
+
+A sequência inteira dura cerca de `70 s`, sendo a maior parte determinada pela duração das falas.
+
+## Comportamento
+
+- A animação de carregamento é reproduzida em `0.55x` e pausada em `1.4 s` do clipe (cerca de `2.5 s` reais), quando as mãos estão acima da cabeça.
+- Uma respiração procedural move levemente coluna, pescoço e cabeça durante toda a cena (inclusive antes do carregamento).
+- O brilho/aura começa a surgir junto com a subida dos braços, mesmo com energia em `0`.
+- Na pose final, o orbe cresce com um fade suave; o brilho do Goku aumenta junto e atinge o máximo quando o orbe completa seu tamanho.
+- O orbe só começa a ser revelado quando a pose final está travada e as duas mãos estão acima da cabeça.
+- A energia só acumula durante a fase de carregamento. O gate exige pelo menos `4` pessoas detectadas e `70%` delas com as mãos levantadas; até lá, a barra fica limitada a `85%`. Uma vez liberado, o gate permanece aberto até o fim da sessão.
+- A aura do Goku usa a energia visual (subida dos braços ou energia acumulada).
+- O Buu começa de frente para a câmera, salta até o Goku e fica quase de frente para ele, com uma pequena inclinação para a câmera.
+- Durante o discurso e o carregamento a câmera fica só no Goku. O Buu volta ao enquadramento quando a penúltima fala (`05`) começa.
+- Quando a penúltima fala termina, a Genki Dama deixa as mãos do Goku e voa até o Buu crescendo. Ao chegar, o orbe é absorvido e a energia fica concentrada em um ponto no peito dele, que pulsa e aumenta enquanto a última fala (`06`) toca.
+- Quando a última fala termina, o ponto de energia explode em um big bang que se expande rapidamente, e o vilão é destruído no mesmo instante.
+- Se ninguém levantar as mãos por `12 s`, o Goku solta a fala de frustração.
+
+## Animações
+
+- **Goku — fala**: enquanto uma fala toca, a cabeça e o tronco fazem acenos/inclinações e a boca alterna entre quatro texturas (`assets/characters/textures/mouth/face_mouth_0..3.png`), geradas a partir de `face1.png`.
+- **Goku — arremesso**: ao lançar a Genki Dama, o corpo gira na direção do Buu e os braços descem acompanhando o orbe; em seguida os braços relaxam para a pose de descanso e o flame/aura se dissipam em fade.
+- **Kid Buu — fala**: movimentos de cabeça e tronco durante as falas visíveis (`01` e `04`).
+- **Kid Buu — reações**: reage ao perceber a Genki Dama, mas só assume a guarda fechada (cotovelos dobrados protegendo o rosto) quando o último discurso do Goku começa. Quando o orbe o atinge e é absorvido, ele baixa a guarda e fica apenas com a energia concentrada no peito até o big bang final.
+- Os ângulos e tempos ficam expostos no inspetor (`GokuController` e `KidBuuController`) para ajuste fino.
+
+## Cenário e personagens
+
+- `scenes/game/Main.tscn` orquestra a batalha e mantém `Goku` e `KidBuu` como filhos diretos, lado a lado com `World`, `GenkiDama`, `CameraRig` e `GameUI`.
+- `scenes/world/World.tscn` monta o cenário 3D: céu procedural, luz direcional com sombra e a Kame House.
+- `scenes/world/KameHouse.tscn` instancia o FBX e o `KameHouseSetup` remapeia os materiais em tempo de execução (o FBX aponta para texturas em caminhos absolutos do Windows). Escala `2.5`, posição `(0, -0.1, -13)`.
+- `scenes/characters/KidBuu.tscn` instancia o vilão e o `KidBuuController` corrige o albedo (as cores vêm nos vértices), reproduz `mixamo_com` em loop a `0.9x`, faz o salto de entrada, reage à Genki Dama e se dissolve no impacto.
+- `scenes/effects/ImpactBurst.tscn` é a explosão usada no impacto.
+
+## Música de fundo
+
+O `Main` tem um nó `BackgroundMusic` que toca `assets/audio/music/dbz_soundtrack.mp3` em loop, com fade-in de `2,5 s` e volume de fundo em `-8 dB`. O volume e o fade podem ser ajustados no inspetor do nó.
+
+A música usa o ônibus `Music`, as vozes usam `Voice` e os efeitos usam `Sfx`. Os ônibus são garantidos por `AudioBuses.Ensure()` e são enviados para o `Master`; isso prepara o projeto para ajuste de volume e ducking sem misturar tudo no canal principal. Enquanto alguma fala está tocando, a música é abaixada automaticamente.
+
+As texturas de ambiente foram reduzidas para 2K no import, com mipmaps e compressão VRAM, para diminuir memória e tempo de carregamento no totem.
+
+## Falas do Goku
+
+Os áudios ficam em `assets/audio/goku/` e são disparados pelo `GokuVoiceController`:
+
+| Fala | Arquivo | Quando toca |
+| --- | --- | --- |
+| Pedido de energia (discurso inicial) | `01_pedido_de_energia.mp3` | quando o Buu termina de saltar e o Goku começa o discurso |
+| Frustração | `02_frustracao.mp3` | após `12 s` de carregamento sem mãos levantadas |
+| Energia recebida | `03_energia_recebida.mp3` | na primeira mão levantada |
+| Goku conseguiu | `04_goku_conseguiu.mp3` | quando a energia atinge o limiar de prontidão (`99,5%`) |
+| Preparação do ataque | `05_preparacao_ataque.mp3` | `0.8 s` após o fim da fala `04`; a câmera abre para os dois |
+| Despedida do Boo | `06_despedida_boo.mp3` | quando a Genki Dama parte para o Buu |
+
+## Falas do Kid Buu
+
+Os áudios ficam em `assets/audio/buu/` e são disparados pelo `BuuVoiceController`:
+
+| Fala | Arquivo | Quando toca |
+| --- | --- | --- |
+| Entrada | `01_entrada_buu.mp3` | quando o Buu entra em cena |
+| Salto | `02_buu_movimenta.mp3` | quando ele salta para perto do Goku |
+| Percebe a Genki Dama | `04_buu_percebe_genkidama.mp3` | quando a fala `05` do Goku começa |
+| Atingido | `05_buu_atingido.mp3` | quando a Genki Dama parte para cima dele |
+| Impacto | `03_buu_recebe_impacto.mp3` | no momento em que o orbe acerta |
+
+## Estrutura
+
+```text
+scenes/
+  game/          Main.tscn, MainReplay.tscn e MainCamera.tscn
+  world/         World.tscn e KameHouse.tscn (ambiente)
+  characters/    Goku.tscn e KidBuu.tscn
+  effects/       GenkiDama.tscn e ImpactBurst.tscn
+  ui/
+    hud/         GameUI.tscn
+    menu/        MainMenu.tscn
+scripts/
+  audio/         Música, voz base, vozes de Goku/Buu e ônibus de áudio
+  characters/    Controladores de Goku e Kid Buu
+  effects/       Genki Dama, explosão e aura
+  game/          Diretor, câmera, energia, configurações e input de demonstração
+  input/         RaisedPersonSource, replay, keyboard, fonte UDP de pose e InputActions
+  ui/hud/        HUD, barra de ki e componentes visuais
+  ui/menu/       Menu principal, orbe e atmosfera
+  world/         Ajuste de materiais da Kame House
+assets/
+  audio/         Falas e trilha
+  characters/    Modelos e texturas
+  environments/  Cenário e plano de fundo do menu
+  fonts/         Bangers e Rajdhani (SIL Open Font License)
+replays/         Replays JSON para testar a contagem e o gate sem câmera
+tests/           Testes de fumaça headless e testes Python do serviço
+docs/            Protocolo e operação do serviço de pose
+tools/
+  setup_pose_env.py     Cria .venv e instala OpenCV/rtmlib sem conflito
+  run_totem.py          Supervisor do totem: serviço + Godot + watchdog
+  run_pose_service.py   Entrada do serviço de pose
+  calibrate_roi.py      Calibração da área de participação
+  pose_service/         Núcleo: config, fontes, tracker, detectores, protocolo
+```
+
+Na cena `scenes/game/Main.tscn`, `Goku` e `KidBuu` são instâncias **irmãs e filhas diretas de `Main`**. `World` fica responsável apenas pelo cenário e pela iluminação. O HUD é instanciado como `GameUI`, e os controladores de voz ficam em `scripts/audio/`, junto com `VoiceController` e `BackgroundMusic`.
+
+A contagem de pessoas é abstraída por `RaisedPersonSource` (`scripts/input/`). O fluxo principal usa `PoseRaisedPersonSource` via `MainCamera.tscn`; `EnergyMockInput` (teclado) e `ReplayRaisedPersonSource` continuam como mocks de desenvolvimento. O `EnergyManager` só acumula energia quando `CollectEnabled` está ligado, o que o `Main` faz apenas na fase de carregamento.
+
+O menu fica em `scenes/ui/menu/MainMenu.tscn` + `scripts/ui/menu/MainMenu.cs`, com os desenhos procedurais em `MenuOrb.cs` e `MenuBackdrop.cs`.
+
+## Build
+
+```bash
+dotnet build "Genki Dama.sln" -v q --nologo
+```

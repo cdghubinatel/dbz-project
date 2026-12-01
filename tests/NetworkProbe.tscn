@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/network/NetworkPoseServer.cs" id="1_net"]
+
+[node name="NetworkServer" type="Node"]
+script = ExtResource("1_net")
+HttpPort = 18080
+TcpPort = 15006
+AutoStart = true

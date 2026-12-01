@@ -1,0 +1,6 @@
+[
+  { "time": 0, "detected": 30, "raised": 24, "status": "ok" },
+  { "time": 10, "detected": 30, "raised": 26, "status": "ok" },
+  { "time": 20, "detected": 30, "raised": 25, "status": "ok" },
+  { "time": 30, "detected": 30, "raised": 24, "status": "ok" }
+]

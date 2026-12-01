@@ -1,0 +1,12 @@
+# Dependências do serviço de pose.
+#
+# O rtmlib é instalado separadamente, sem dependências, por causa do conflito
+# entre opencv-python e opencv-contrib-python. Use:
+#   python3 tools/setup_pose_env.py
+# ou:
+#   uv pip install --python .venv/bin/python -r requirements.txt
+#   uv pip install --python .venv/bin/python --no-deps rtmlib
+opencv-contrib-python>=4.10,<6
+onnxruntime>=1.16
+numpy
+tqdm

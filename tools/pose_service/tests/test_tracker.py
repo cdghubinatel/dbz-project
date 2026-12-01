@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+import unittest
+
+from pose_service.tracker import Detection, Tracker
+
+BOX = (0.40, 0.40, 0.60, 0.80)
+
+
+def detection(box=BOX, raised=False, confidence=0.9) -> Detection:
+    return Detection(box=box, raised=raised, confidence=confidence)
+
+
+class TrackerTests(unittest.TestCase):
+    def make_tracker(self, **overrides) -> Tracker:
+        options = {
+            "min_hits": 3,
+            "max_age": 2,
+            "raised_on_frames": 2,
+            "raised_off_frames": 3,
+        }
+        options.update(overrides)
+        return Tracker(**options)
+
+    def test_track_is_only_counted_after_min_hits(self) -> None:
+        tracker = self.make_tracker()
+        self.assertEqual(tracker.update([detection()]).detected, 0)
+        self.assertEqual(tracker.update([detection()]).detected, 0)
+        self.assertEqual(tracker.update([detection()]).detected, 1)
+
+    def test_raised_turns_on_after_consecutive_frames(self) -> None:
+        tracker = self.make_tracker()
+        for _ in range(3):
+            tracker.update([detection(raised=False)])
+
+        first = tracker.update([detection(raised=True)])
+        second = tracker.update([detection(raised=True)])
+
+        self.assertEqual(first.raised, 0)
+        self.assertEqual(second.raised, 1)
+
+    def test_raised_turns_off_after_consecutive_frames(self) -> None:
+        tracker = self.make_tracker()
+        for _ in range(3):
+            tracker.update([detection(raised=True)])
+        self.assertEqual(tracker.snapshot().raised, 1)
+
+        for _ in range(2):
+            snapshot = tracker.update([detection(raised=False)])
+            self.assertEqual(snapshot.raised, 1)
+
+        snapshot = tracker.update([detection(raised=False)])
+        self.assertEqual(snapshot.raised, 0)
+
+    def test_single_missed_raised_frame_does_not_drop_count(self) -> None:
+        tracker = self.make_tracker(raised_off_frames=5)
+        for _ in range(3):
+            tracker.update([detection(raised=True)])
+
+        snapshot = tracker.update([detection(raised=False)])
+        self.assertEqual(snapshot.raised, 1)
+
+    def test_track_expires_after_max_age(self) -> None:
+        tracker = self.make_tracker()
+        for _ in range(3):
+            tracker.update([detection()])
+
+        for _ in range(2):
+            self.assertEqual(tracker.update([]).detected, 1)
+        self.assertEqual(tracker.update([]).detected, 0)
+
+    def test_roi_filters_people_outside_area(self) -> None:
+        tracker = self.make_tracker(roi=(0.0, 0.0, 0.5, 1.0))
+        outside = detection(box=(0.6, 0.4, 0.8, 0.8))
+        for _ in range(5):
+            snapshot = tracker.update([outside])
+        self.assertEqual(snapshot.detected, 0)
+
+    def test_min_box_height_filters_small_detections(self) -> None:
+        tracker = self.make_tracker(min_box_height=0.5)
+        for _ in range(5):
+            snapshot = tracker.update([detection()])
+        self.assertEqual(snapshot.detected, 0)
+
+    def test_low_confidence_is_ignored(self) -> None:
+        tracker = self.make_tracker(min_confidence=0.8)
+        for _ in range(5):
+            snapshot = tracker.update([detection(confidence=0.2)])
+        self.assertEqual(snapshot.detected, 0)
+
+    def test_two_people_are_counted_separately(self) -> None:
+        tracker = self.make_tracker(min_hits=1, raised_on_frames=1)
+        left = detection(box=(0.10, 0.40, 0.25, 0.80), raised=True)
+        right = detection(box=(0.70, 0.40, 0.85, 0.80), raised=False)
+
+        snapshot = tracker.update([left, right])
+
+        self.assertEqual(snapshot.detected, 2)
+        self.assertEqual(snapshot.raised, 1)
+        self.assertEqual(len(snapshot.people), 2)
+
+    def test_snapshot_raised_never_exceeds_detected(self) -> None:
+        tracker = self.make_tracker(min_hits=1, raised_on_frames=1, raised_off_frames=1)
+        snapshot = tracker.update([detection(raised=True)])
+        self.assertLessEqual(snapshot.raised, snapshot.detected)
+
+    def test_reset_clears_tracks(self) -> None:
+        tracker = self.make_tracker(min_hits=1)
+        tracker.update([detection(raised=True)])
+        tracker.reset()
+        self.assertEqual(tracker.snapshot().detected, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

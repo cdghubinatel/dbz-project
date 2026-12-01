@@ -1,0 +1,82 @@
+[gd_scene format=3 uid="uid://d60ov673oy7l"]
+
+[ext_resource type="Script" uid="uid://bdcv8gn47h5fx" path="res://scripts/effects/GenkiDamaController.cs" id="1_rswcj"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_ucufk"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vcsgt"]
+albedo_color = Color(0.83137256, 1, 1, 1)
+emission_enabled = true
+emission = Color(0.57254905, 1, 1, 1)
+emission_energy_multiplier = 8.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_0a554"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lw7xb"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.30588236, 0.72156864, 0.7490196, 0.78039217)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_5qbjp"]
+emission_shape = 1
+emission_sphere_radius = 1.4
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.19999999
+initial_velocity_max = 0.59999996
+gravity = Vector3(0, 0, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rswcj"]
+albedo_color = Color(0.57254905, 1, 1, 0.8784314)
+emission_enabled = true
+emission = Color(0.49411765, 1, 1, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_rswcj"]
+material = SubResource("StandardMaterial3D_rswcj")
+radius = 0.03
+height = 0.06
+
+[sub_resource type="SphereMesh" id="SphereMesh_lw7xb"]
+radius = 1.0
+height = 2.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_blegu"]
+transparency = 1
+albedo_color = Color(0.4862745, 1, 1, 0.11764706)
+
+[node name="GenkiDama" type="Node3D" unique_id=958096953]
+script = ExtResource("1_rswcj")
+
+[node name="Core" type="Node3D" parent="." unique_id=1325700422]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Core" unique_id=2029595202]
+mesh = SubResource("SphereMesh_ucufk")
+surface_material_override/0 = SubResource("StandardMaterial3D_vcsgt")
+
+[node name="Glow" type="Node3D" parent="." unique_id=618438875]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Glow" unique_id=1695375808]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0, 0)
+mesh = SubResource("SphereMesh_0a554")
+surface_material_override/0 = SubResource("StandardMaterial3D_lw7xb")
+
+[node name="Particles" type="Node3D" parent="." unique_id=1126290253]
+
+[node name="GPUParticles3D" type="GPUParticles3D" parent="Particles" unique_id=1711876028]
+amount = 200
+process_material = SubResource("ParticleProcessMaterial_5qbjp")
+draw_pass_1 = SubResource("SphereMesh_rswcj")
+
+[node name="Aura" type="Node3D" parent="." unique_id=1526246489]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Aura" unique_id=952773938]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 0, 0, 0)
+layers = 67585
+mesh = SubResource("SphereMesh_lw7xb")
+surface_material_override/0 = SubResource("StandardMaterial3D_blegu")
+
+[node name="Light" type="Node3D" parent="." unique_id=528014154]
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Light" unique_id=1774734139]
+light_energy = 2.0

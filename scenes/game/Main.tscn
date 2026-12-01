@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://dr00rmfnqufg7"]
+
+[ext_resource type="Script" uid="uid://dd0bm0wgtvytj" path="res://scripts/game/Main.cs" id="1_vcsgt"]
+[ext_resource type="PackedScene" uid="uid://cv31utbbm5umu" path="res://scenes/world/World.tscn" id="2_c01mt"]
+[ext_resource type="PackedScene" uid="uid://d1cxjvf78ubw" path="res://scenes/characters/Goku.tscn" id="3_nxtc6"]
+[ext_resource type="PackedScene" uid="uid://d60ov673oy7l" path="res://scenes/effects/GenkiDama.tscn" id="4_jlsqs"]
+[ext_resource type="PackedScene" uid="uid://cstsxg82gf5iu" path="res://scenes/ui/hud/GameUI.tscn" id="5_q8u5g"]
+[ext_resource type="Script" uid="uid://beiyot8wswvtg" path="res://scripts/game/EnergyManager.cs" id="6_em"]
+[ext_resource type="Script" uid="uid://tsjckduk70p6" path="res://scripts/game/EnergyMockInput.cs" id="7_emi"]
+[ext_resource type="PackedScene" path="res://scenes/characters/KidBuu.tscn" id="8_buu"]
+[ext_resource type="Script" uid="uid://c221ap5531ri7" path="res://scripts/audio/GokuVoiceController.cs" id="9_voice"]
+[ext_resource type="Script" uid="uid://cyo73kelfsrqp" path="res://scripts/game/CameraDirector.cs" id="10_cam"]
+[ext_resource type="Script" uid="uid://bmjysfvcoy6pf" path="res://scripts/audio/BuuVoiceController.cs" id="11_bvoice"]
+[ext_resource type="PackedScene" path="res://scenes/effects/ImpactBurst.tscn" id="12_impact"]
+[ext_resource type="Script" uid="uid://o8w0kt42bswo" path="res://scripts/audio/BackgroundMusic.cs" id="13_music"]
+
+[node name="Main" type="Node3D" unique_id=1642999542]
+script = ExtResource("1_vcsgt")
+
+[node name="World" parent="." unique_id=230066327 instance=ExtResource("2_c01mt")]
+
+[node name="KidBuu" parent="." unique_id=1855214411 instance=ExtResource("8_buu")]
+transform = Transform3D(-16.06, 0, -34.44, 0, 38, 0, 34.44, 0, -16.06, 15, 0, -7)
+OrbGuardArmDegrees = 30.0
+OrbGuardInwardDegrees = 90.0
+OrbGuardElbowDegrees = 90.0
+ChestHeight = 4.0
+ChestGlowForwardOffset = 1.5
+GlowStartEnergy = 2.0
+GlowMaxEnergy = 5.0
+GlowPulseEnergy = 0.5
+GlowLightRange = 2.0
+ExplosionGlowEnergy = 15.0
+ExplosionFlashScale = 6.0
+ExplosionGlowDuration = 1.0
+
+[node name="Goku" parent="." unique_id=1249905992 instance=ExtResource("3_nxtc6")]
+
+[node name="GameUI" parent="." unique_id=744251988 instance=ExtResource("5_q8u5g")]
+
+[node name="GenkiDama" parent="." unique_id=958096953 instance=ExtResource("4_jlsqs")]
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1590518411]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.8, 11)
+script = ExtResource("10_cam")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=672728963]
+
+[node name="EnergyManager" type="Node" parent="." unique_id=999999999]
+script = ExtResource("6_em")
+
+[node name="EnergyMockInput" type="Node" parent="." unique_id=999999998]
+script = ExtResource("7_emi")
+
+[node name="GokuVoice" type="Node" parent="." unique_id=1888920147]
+script = ExtResource("9_voice")
+
+[node name="BuuVoice" type="Node" parent="." unique_id=1888920148]
+script = ExtResource("11_bvoice")
+
+[node name="ImpactBurst" parent="." unique_id=1888920149 instance=ExtResource("12_impact")]
+
+[node name="BackgroundMusic" type="AudioStreamPlayer" parent="." unique_id=1888920150]
+script = ExtResource("13_music")

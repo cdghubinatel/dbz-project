@@ -1,0 +1,19 @@
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio 2012
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Genki Dama", "Genki Dama.csproj", "{7504EAB1-954D-4916-B8F2-C561165C3798}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+	Debug|Any CPU = Debug|Any CPU
+	ExportDebug|Any CPU = ExportDebug|Any CPU
+	ExportRelease|Any CPU = ExportRelease|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7504EAB1-954D-4916-B8F2-C561165C3798}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7504EAB1-954D-4916-B8F2-C561165C3798}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7504EAB1-954D-4916-B8F2-C561165C3798}.ExportDebug|Any CPU.ActiveCfg = ExportDebug|Any CPU
+		{7504EAB1-954D-4916-B8F2-C561165C3798}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
+		{7504EAB1-954D-4916-B8F2-C561165C3798}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+		{7504EAB1-954D-4916-B8F2-C561165C3798}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+	EndGlobalSection
+EndGlobal

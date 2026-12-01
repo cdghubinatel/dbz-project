@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/game/Main.tscn" id="1_main"]
+[ext_resource type="Script" path="res://scripts/input/ReplayRaisedPersonSource.cs" id="2_replay"]
+
+[node name="MainReplay" instance=ExtResource("1_main")]
+
+[node name="ReplayInput" type="Node" parent="."]
+script = ExtResource("2_replay")
+ReplayPath = "res://replays/participation_demo.json"
+Loop = true
+Speed = 1.0

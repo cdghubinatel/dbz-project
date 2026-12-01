@@ -1,0 +1,54 @@
+[gd_scene load_steps=6 format=3 uid="uid://cv31utbbm5umu"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/KameHouse.tscn" id="1_kame"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_c01mt"]
+sky_top_color = Color(0.42352942, 0.32941177, 0.78039217, 1)
+sky_horizon_color = Color(1, 0.7176471, 0.7764706, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.11764706, 0.2784314, 0.36078432, 1)
+ground_horizon_color = Color(0.5529412, 0.8, 0.92156863, 1)
+sun_angle_max = 20.0
+sun_curve = 0.1
+
+[sub_resource type="Sky" id="Sky_vcsgt"]
+sky_material = SubResource("ProceduralSkyMaterial_c01mt")
+
+[sub_resource type="Environment" id="Environment_ucufk"]
+background_mode = 2
+sky = SubResource("Sky_vcsgt")
+ambient_light_source = 3
+ambient_light_energy = 0.6
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.8
+glow_strength = 1.2
+glow_bloom = 0.1
+use_exposure = true
+exposure = 1.5
+bloom_enabled = true
+bloom_threshold = 0.5
+bloom_soft_knee = 0.7
+bloom_intensity = 1.5
+bloom_fast_blur = 0.4
+bloom_ultra_blur = 0.8
+chromatic_aberration_enabled = true
+chromatic_aberration_offset = 0.005
+vignette_enabled = true
+vignette_round = 0.95
+vignette_intensity = 0.15
+
+[node name="World" type="Node3D" unique_id=230066327]
+
+[node name="KameHouse" parent="." unique_id=1815507123 instance=ExtResource("1_kame")]
+transform = Transform3D(2.5, 0, 0, 0, 2.5, 0, 0, 0, 2.5, 0, -0.1, -13)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=240665962]
+environment = SubResource("Environment_ucufk")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=247244953]
+rotation_degrees = Vector3(-42, -28, 0)
+light_color = Color(1, 0.95686275, 0.8901961, 1)
+light_energy = 1.3
+shadow_enabled = true
+directional_shadow_max_distance = 80.0
