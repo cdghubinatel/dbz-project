@@ -113,9 +113,6 @@ public partial class Main : Node3D
 
 		EmitSignal(SignalName.PhaseChanged, (int)phase);
 		GD.Print($"Main: fase '{phase}'.");
-
-		// History Mode: verificar progressão de capítulos
-		HistoryMode.OnPhaseChanged(phase);
 	}
 
 	public override void _Ready()
