@@ -325,3 +325,51 @@ a tela de resultado.
 
 O serviço deve processar tudo localmente, não gravar frames e não enviar
 imagens para a rede. Apenas contagens e tracks anônimos trafegam no UDP local.
+
+## Versão 2: gesto de duelo
+
+O protocolo v2 é **aditivo**. Os campos do topo (`v`, `seq`, `status`,
+`detected`, `raised`, `fps`) não mudam; cada item de `people` ganha:
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `slot` | string | `center` (CPU), `left`/`right` (2 jogadores). Ausente quando `duel_slots = "off"`. |
+| `gesture` | string | `idle`, `charging`, `firing` ou `fizzle`. |
+| `charge` | float | 0..1; no pacote do disparo é a carga usada. |
+| `fire_seq` | int | Incrementa a cada disparo válido; o jogo age na mudança. |
+
+O cliente C# aceita `v` 1 e 2. Um frame v1 continua sendo lido como antes, e
+campos desconhecidos são ignorados — o Genki Dama não muda.
+
+### Regras do gesto
+
+- **Carga (`charging`)**: mãos juntas na altura do quadril, braços dobrados,
+  por `duel_gesture_on_frames` frames consecutivos.
+- **Disparo (`firing`)**: mãos separadas na altura do peito, braços estendidos,
+  cotovelos ≥ 150°, por `duel_gesture_on_frames` frames.
+- A carga sobe `1 / duel_charge_seconds` por segundo enquanto a pose de carga é
+  mantida (inclusive durante a contagem do round) e decai
+  `duel_charge_decay_per_second` por segundo fora dela.
+- Disparo com carga abaixo de `duel_min_charge` vira `fizzle`: não incrementa
+  `fire_seq` e o jogo aplica 0 de dano.
+- `firing` permanece publicado por `duel_fire_hold_seconds` para o jogo não
+  perder a borda em 12 Hz.
+
+### Slots
+
+- `duel_slots = "off"`: nenhum slot, comportamento do Genki Dama.
+- `"single"`: publica apenas o maior track (área × confiança) como `center`.
+- `"left_right"`: metade esquerda/direita com zona morta de 3% no centro e
+  memória do lado anterior, no máximo um track por slot.
+
+### Replay
+
+`replays/kamehameha_duel.json` roteiriza a carga e o disparo com as mesmas
+flags que o detector real calcula (`hands_together`, `arms_extended`), então a
+histerese e a máquina de estados são exercitadas sem câmera:
+
+```bash
+PYTHONPATH=tools python3 tools/run_pose_service.py \
+  --source none --detector replay --replay replays/kamehameha_duel.json \
+  --duel-slots left_right --fps 30 --duration 6 --dry-run --no-control
+```

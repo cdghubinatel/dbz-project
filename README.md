@@ -175,6 +175,10 @@ serviço e reaproveitadas na próxima execução.
 
 ### Calibração da ROI
 
+O protocolo do serviço está documentado em `docs/pose-protocol.md`. A versão 2 acrescenta
+`slot`, `gesture`, `charge` e `fire_seq` por pessoa para o duelo; o Genki Dama continua
+lendo os mesmos campos e aceita v1 e v2.
+
 Pelo menu do jogo (recomendado), use **CALIBRAR ÁREA**. A janela abre no processo
 do serviço, usando a câmera ativa.
 

@@ -3,5 +3,11 @@
   "detector": "pose",
   "camera_index": 0,
   "pose_mode": "lightweight",
-  "roi": [0.0, 0.0, 1.0, 1.0]
+  "roi": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "duel_slots": "single"
 }
