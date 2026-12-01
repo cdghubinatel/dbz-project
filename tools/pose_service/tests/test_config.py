@@ -99,5 +99,36 @@ class ConfigTests(unittest.TestCase):
             )
 
 
+class DuelConfigTests(unittest.TestCase):
+    def test_duel_defaults(self) -> None:
+        config = ServiceConfig().sanitize()
+        self.assertEqual(config.duel_slots, "off")
+        self.assertAlmostEqual(config.duel_charge_seconds, 2.0)
+        self.assertAlmostEqual(config.duel_charge_decay_per_second, 0.15)
+        self.assertEqual(config.duel_gesture_on_frames, 3)
+        self.assertEqual(config.duel_gesture_off_frames, 5)
+        self.assertAlmostEqual(config.duel_fire_hold_seconds, 0.4)
+        self.assertAlmostEqual(config.duel_min_charge, 0.25)
+
+    def test_duel_values_are_sanitized(self) -> None:
+        config = ServiceConfig(
+            duel_slots="lado",
+            duel_charge_seconds=-1,
+            duel_charge_decay_per_second=-2,
+            duel_gesture_on_frames=0,
+            duel_gesture_off_frames=0,
+            duel_fire_hold_seconds=-1,
+            duel_min_charge=2,
+        ).sanitize()
+
+        self.assertEqual(config.duel_slots, "off")
+        self.assertGreater(config.duel_charge_seconds, 0)
+        self.assertEqual(config.duel_charge_decay_per_second, 0.0)
+        self.assertEqual(config.duel_gesture_on_frames, 1)
+        self.assertEqual(config.duel_gesture_off_frames, 1)
+        self.assertEqual(config.duel_fire_hold_seconds, 0.0)
+        self.assertEqual(config.duel_min_charge, 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

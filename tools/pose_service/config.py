@@ -58,6 +58,15 @@ class ServiceConfig:
     raised_on_frames: int = 3
     raised_off_frames: int = 5
 
+    # Gesto de duelo (Kamehameha)
+    duel_slots: str = "off"  # off | single | left_right
+    duel_charge_seconds: float = 2.0
+    duel_charge_decay_per_second: float = 0.15
+    duel_gesture_on_frames: int = 3
+    duel_gesture_off_frames: int = 5
+    duel_fire_hold_seconds: float = 0.4
+    duel_min_charge: float = 0.25
+
     # Protocolo / operação
     include_people: bool = True
     warmup_frames: int = 3
@@ -114,6 +123,18 @@ class ServiceConfig:
         self.track_min_hits = max(1, int(self.track_min_hits))
         self.raised_on_frames = max(1, int(self.raised_on_frames))
         self.raised_off_frames = max(1, int(self.raised_off_frames))
+
+        self.duel_slots = (self.duel_slots or "off").lower()
+        if self.duel_slots not in {"off", "single", "left_right"}:
+            self.duel_slots = "off"
+        self.duel_charge_seconds = _clamp(float(self.duel_charge_seconds), 0.1, 60.0)
+        self.duel_charge_decay_per_second = _clamp(
+            float(self.duel_charge_decay_per_second), 0.0, 10.0
+        )
+        self.duel_gesture_on_frames = max(1, int(self.duel_gesture_on_frames))
+        self.duel_gesture_off_frames = max(1, int(self.duel_gesture_off_frames))
+        self.duel_fire_hold_seconds = _clamp(float(self.duel_fire_hold_seconds), 0.0, 10.0)
+        self.duel_min_charge = _clamp(float(self.duel_min_charge), 0.0, 1.0)
         self.warmup_frames = max(0, int(self.warmup_frames))
 
         self.control_port = int(_clamp(int(self.control_port), 1, 65535))
