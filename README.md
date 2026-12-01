@@ -10,22 +10,39 @@ Plataforma de jogos de fã de Dragon Ball Z feita em Godot 4.7 (C#). A primeira 
 
 ## Como executar
 
-Abra o projeto no Godot e pressione **F5**; o menu principal será aberto e o botão **Iniciar Batalha** carrega a cena 3D. Pelo terminal:
+Abra o projeto no Godot e pressione **F5**; o **seletor de jogos** (`GameSelect`) será aberto. Escolher um jogo salva a escolha e abre o menu dele. Pelo terminal:
 
 ```bash
 dotnet build "DBZ Project.sln"
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" --path .
 ```
 
-## Menu principal
+## Seletor de jogos
 
-O jogo abre no **menu principal** (`scenes/ui/menu/MainMenu.tscn`), uma tela inspirada no visual de scouter, nas Esferas do Dragão e na aura de ki de DBZ. A cena é montada em código e inclui:
+A cena inicial é `scenes/shell/GameSelect.tscn`. Ela lê o `GameCatalog`
+(`scripts/shared/game/GameCatalog.cs`), monta um card por jogo habilitado e abre
+a cena de entrada escolhida. O último jogo fica salvo em `user://settings.cfg`.
+
+Novos jogos entram em três passos:
+
+1. uma entrada em `GameCatalog.All` com `Id`, `Title`, `Description`,
+   `ScenePath`, `Enabled` e `PoseConfigPath`;
+2. a cena de entrada do jogo;
+3. um arquivo de configuração em `config/pose/<id>.json`.
+
+Se um id estiver duplicado, uma cena não existir ou nenhum jogo estiver
+habilitado, o shell registra o problema e simplesmente não mostra o card
+inválido.
+
+## Menu do Genki Dama
+
+O jogo abre no **menu do Genki Dama** (`scenes/games/genki-dama/MainMenu.tscn`), uma tela inspirada no visual de scouter, nas Esferas do Dragão e na aura de ki de DBZ. A cena é montada em código e inclui:
 
 - Fundo da Kame House com grade de scouter, linhas de velocidade, brasas de ki e vinheta.
 - Uma **Genki Dama animada** com núcleo em gradiente, aura pulsante, raios, anéis de energia e partículas orbitando.
 - Título estilizado com a fonte *Bangers*, subtítulo, missão atual e poder de luta `9.999`.
 - As **sete Esferas do Dragão** acesas no rodapé.
-- Botões animados por foco/teclado: **Iniciar Batalha**, **Como Jogar**, **Configurações**, **Créditos** e **Sair**.
+- Botões animados por foco/teclado: **Iniciar Batalha**, **Como Jogar**, **Configurações**, **Créditos**, **Sair** e **Voltar aos Jogos**.
 - Modais de briefing e créditos com a mesma linguagem visual angular do HUD.
 - Trilha sonora com fade-in e transição em fade para a cena da batalha.
 
@@ -81,7 +98,7 @@ câmera:
 
 # terminal 2 — jogo consumindo o serviço
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" \
-  --path . scenes/game/MainCamera.tscn
+  --path . scenes/games/genki-dama/MainCamera.tscn
 ```
 
 Com a câmera e o modelo completo:
@@ -176,8 +193,11 @@ resolução da câmera mudar.
 
 ### Configuração
 
-Os padrões ficam em `tools/pose_service/config.example.json`. Sem `--config`, o
-serviço carrega e salva em `~/.config/genki-dama/pose_service.json` no Linux ou
+Os padrões ficam em `tools/pose_service/config.example.json`. Cada jogo tem o
+seu arquivo em `config/pose/<jogo>.json`; na primeira execução, o jogo copia o
+padrão para `user://pose/<jogo>.json` e o serviço passa a usar essa cópia, para
+que a calibração de ROI de um jogo não afete o outro. Sem `--config`, o serviço
+carrega e salva em `~/.config/genki-dama/pose_service.json` no Linux ou
 `%APPDATA%\genki-dama\pose_service.json` no Windows. A variável
 `GENKI_POSE_CONFIG` sobrescreve esse caminho. Também é possível passar tudo por
 linha de comando:
@@ -349,7 +369,7 @@ O menu mostra no topo o estado real do sensor (`ONLINE`, `AQUECENDO`,
 
 A partir da versão atual, o serviço de pose pode ser iniciado automaticamente quando o jogo carrega no modo **CÂMERA** ou **CÂMERA + TECLADO**, sem precisar rodar o script Python manualmente.
 
-O nó `PoseServiceManager` (em `scripts/game/PoseServiceManager.cs`) é adicionado à cena `MainCamera.tscn` e cuida de:
+O nó `PoseServiceManager` (em `scripts/shared/game/PoseServiceManager.cs`) é adicionado à cena `MainCamera.tscn` e cuida de:
 
 1. **Iniciar** o serviço Python (`tools/run_pose_service.py`) em background ao carregar a cena.
 2. **Monitorar** a saída do processo (stdout/stderr) nos logs do Godot.
@@ -413,11 +433,11 @@ operador continuam disponíveis (`Esc` e `F5`).
 
 ## Replay para desenvolvimento
 
-A cena `scenes/game/MainReplay.tscn` executa a batalha com uma fonte de replay em vez do teclado. Ela adiciona um nó `ReplayInput` com `ReplayRaisedPersonSource`, que lê `replays/participation_demo.json` e simula uma plateia de 12 a 30 pessoas com diferentes níveis de participação.
+A cena `scenes/games/genki-dama/MainReplay.tscn` executa a batalha com uma fonte de replay em vez do teclado. Ela adiciona um nó `ReplayInput` com `ReplayRaisedPersonSource`, que lê `replays/participation_demo.json` e simula uma plateia de 12 a 30 pessoas com diferentes níveis de participação.
 
 ```bash
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" \
-  --path . scenes/game/MainReplay.tscn
+  --path . scenes/games/genki-dama/MainReplay.tscn
 ```
 
 O arquivo JSON é uma lista de frames:
@@ -447,6 +467,13 @@ A suíte roda sem o Godot e cobre as regras puras: gate de participação e acú
 ### Teste de fumaça
 
 O script `tests/smoke_test.sh` compila o projeto, roda a cena de replay em headless e verifica se o gate foi liberado, se a sequência chegou ao fim e se a tela de resultado apareceu.
+
+Para validar o seletor de jogos (catálogo e cena inicial) sem abrir janela:
+
+```bash
+GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  ./tests/shell_smoke_test.sh
+```
 
 ```bash
 GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
@@ -507,7 +534,7 @@ O `GameUI` foi reconstruído em código como um HUD moderno inspirado em scouter
 - **Efeitos de tela cheia**: vinheta de energia, linhas de velocidade, raios e flash no momento em que a barra enche. Os efeitos usam composição aditiva e crescem junto com a energia.
 - **Atalhos** em keycaps no canto inferior esquerdo e layout responsivo ancorado às bordas.
 
-A interface inteira é montada em `scripts/ui/hud/GameUI.cs`, com os controles desenhados por `HudPanel`, `KiBar`, `DragonBallRow`, `PhasePips` e `EnergyVignette`.
+A interface inteira é montada em `scripts/games/genki_dama/GameUI.cs`, com os controles desenhados por `HudPanel`, `KiBar`, `DragonBallRow`, `PhasePips` e `EnergyVignette`.
 
 ## Sequência
 
@@ -547,11 +574,11 @@ A sequência inteira dura cerca de `70 s`, sendo a maior parte determinada pela 
 
 ## Cenário e personagens
 
-- `scenes/game/Main.tscn` orquestra a batalha e mantém `Goku` e `KidBuu` como filhos diretos, lado a lado com `World`, `GenkiDama`, `CameraRig` e `GameUI`.
-- `scenes/world/World.tscn` monta o cenário 3D: céu procedural, luz direcional com sombra e a Kame House.
-- `scenes/world/KameHouse.tscn` instancia o FBX e o `KameHouseSetup` remapeia os materiais em tempo de execução (o FBX aponta para texturas em caminhos absolutos do Windows). Escala `2.5`, posição `(0, -0.1, -13)`.
-- `scenes/characters/KidBuu.tscn` instancia o vilão e o `KidBuuController` corrige o albedo (as cores vêm nos vértices), reproduz `mixamo_com` em loop a `0.9x`, faz o salto de entrada, reage à Genki Dama e se dissolve no impacto.
-- `scenes/effects/ImpactBurst.tscn` é a explosão usada no impacto.
+- `scenes/games/genki-dama/Main.tscn` orquestra a batalha e mantém `Goku` e `KidBuu` como filhos diretos, lado a lado com `World`, `GenkiDama`, `CameraRig` e `GameUI`.
+- `scenes/shared/world/World.tscn` monta o cenário 3D: céu procedural, luz direcional com sombra e a Kame House.
+- `scenes/shared/world/KameHouse.tscn` instancia o FBX e o `KameHouseSetup` remapeia os materiais em tempo de execução (o FBX aponta para texturas em caminhos absolutos do Windows). Escala `2.5`, posição `(0, -0.1, -13)`.
+- `scenes/shared/characters/KidBuu.tscn` instancia o vilão e o `KidBuuController` corrige o albedo (as cores vêm nos vértices), reproduz `mixamo_com` em loop a `0.9x`, faz o salto de entrada, reage à Genki Dama e se dissolve no impacto.
+- `scenes/shared/effects/ImpactBurst.tscn` é a explosão usada no impacto.
 
 ## Música de fundo
 
@@ -590,23 +617,26 @@ Os áudios ficam em `assets/audio/buu/` e são disparados pelo `BuuVoiceControll
 
 ```text
 scenes/
-  game/          Main.tscn, MainReplay.tscn e MainCamera.tscn
-  world/         World.tscn e KameHouse.tscn (ambiente)
-  characters/    Goku.tscn e KidBuu.tscn
-  effects/       GenkiDama.tscn e ImpactBurst.tscn
-  ui/
-    hud/         GameUI.tscn
-    menu/        MainMenu.tscn
+  shell/         GameSelect.tscn (seletor de jogos, cena inicial)
+  games/
+    genki-dama/  Main.tscn, MainReplay.tscn, MainCamera.tscn, MainMenu.tscn e GameUI.tscn
+  shared/
+    characters/  Goku.tscn e KidBuu.tscn
+    effects/     GenkiDama.tscn e ImpactBurst.tscn
+    world/       World.tscn e KameHouse.tscn (ambiente)
 scripts/
-  audio/         Música, voz base, vozes de Goku/Buu e ônibus de áudio
-  characters/    Controladores de Goku e Kid Buu
-  effects/       Genki Dama, explosão e aura
-  game/          Diretor, câmera, energia, configurações e input de demonstração
-  input/         RaisedPersonSource, replay, keyboard, fonte UDP de pose e InputActions
-  network/       Servidor HTTP/TCP do modo rede, firewall, token e fonte agregada
-  ui/hud/        HUD, barra de ki, QR Code e componentes visuais
-  ui/menu/       Menu principal, orbe e atmosfera
-  world/         Ajuste de materiais da Kame House
+  games/
+    genki_dama/  Diretor, câmera, energia, fases, menu e HUD do Genki Dama
+  shared/
+    audio/       Música, voz base, vozes de Goku/Buu e ônibus de áudio
+    characters/  Controladores de Goku e Kid Buu
+    effects/     Genki Dama, explosão e aura
+    game/        Catálogo de jogos, configurações, high scores e serviço de pose
+    input/       RaisedPersonSource, replay, keyboard, fonte UDP de pose e InputActions
+    network/     Servidor HTTP/TCP do modo rede, firewall, token e fonte agregada
+    ui/          Seletor, HUD, barra de ki, QR Code, orbe e atmosfera
+    world/       Ajuste de materiais da Kame House
+config/pose/     Configuração do serviço de pose por jogo
 assets/
   audio/         Falas e trilha
   characters/    Modelos e texturas
@@ -623,11 +653,11 @@ tools/
   pose_service/         Núcleo: config, fontes, tracker, detectores, protocolo
 ```
 
-Na cena `scenes/game/Main.tscn`, `Goku` e `KidBuu` são instâncias **irmãs e filhas diretas de `Main`**. `World` fica responsável apenas pelo cenário e pela iluminação. O HUD é instanciado como `GameUI`, e os controladores de voz ficam em `scripts/audio/`, junto com `VoiceController` e `BackgroundMusic`.
+Na cena `scenes/games/genki-dama/Main.tscn`, `Goku` e `KidBuu` são instâncias **irmãs e filhas diretas de `Main`**. `World` fica responsável apenas pelo cenário e pela iluminação. O HUD é instanciado como `GameUI`, e os controladores de voz ficam em `scripts/shared/audio/`, junto com `VoiceController` e `BackgroundMusic`.
 
 A contagem de pessoas é abstraída por `RaisedPersonSource` (`scripts/input/`). O fluxo principal usa `PoseRaisedPersonSource` via `MainCamera.tscn`; `EnergyMockInput` (teclado) e `ReplayRaisedPersonSource` continuam como mocks de desenvolvimento. O `EnergyManager` só acumula energia quando `CollectEnabled` está ligado, o que o `Main` faz apenas na fase de carregamento.
 
-O menu fica em `scenes/ui/menu/MainMenu.tscn` + `scripts/ui/menu/MainMenu.cs`, com os desenhos procedurais em `MenuOrb.cs` e `MenuBackdrop.cs`.
+O menu fica em `scenes/games/genki-dama/MainMenu.tscn` + `scripts/games/genki_dama/MainMenu.cs`, com os desenhos procedurais em `MenuOrb.cs` e `MenuBackdrop.cs`.
 
 ## Build
 

@@ -111,6 +111,14 @@ câmera/ROI. Ela agora:
 - Se `TcpBindAddress` for alterado para `0.0.0.0`, a porta 5006 também precisa
   de regra de firewall e passa a aceitar JSON de qualquer dispositivo da LAN.
 
+## Configuração por jogo
+
+Cada jogo tem seu arquivo em `config/pose/<jogo>.json`. O jogo copia o padrão
+para `user://pose/<jogo>.json` na primeira execução e passa esse caminho ao
+serviço com `--config`. A calibração de ROI feita no menu de um jogo fica
+naquele arquivo, sem afetar os outros jogos. Isso não muda nenhuma porta nem
+regra de firewall descrita acima.
+
 ## Teste rápido
 
 ```bash
