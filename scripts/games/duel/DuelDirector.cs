@@ -118,7 +118,9 @@ public partial class DuelDirector : Node3D
 		else
 			(_inputA as CpuDuelistInput)?.NotifyOpponentFire(_clock);
 		attacker.Fire(charge, defender.GlobalPosition);
-		_beam.Fire(attacker.BeamOrigin.GlobalPosition, defender.GlobalPosition + Vector3.Up * 1.5f, charge);
+		Vector3 from = attacker.GlobalPosition + Vector3.Up * attacker.ChestHeight;
+		Vector3 to = defender.GlobalPosition + Vector3.Up * defender.ChestHeight;
+		_beam.Fire(from, to, charge);
 		GD.Print($"Duel: disparo de {duelistId} com carga {charge:0.00}.");
 	}
 
@@ -242,18 +244,18 @@ public partial class DuelDirector : Node3D
 		Camera3D camera = new()
 		{
 			Name = "DuelCamera",
-			Position = new Vector3(0.0f, 3.2f, 9.0f),
+			Position = new Vector3(0.0f, 3.1f, 8.6f),
 		};
 
 		AddChild(camera);
-		camera.LookAt(new Vector3(0.0f, 1.6f, 0.0f));
+		camera.LookAt(new Vector3(0.0f, 1.9f, 0.0f));
 		camera.Current = true;
 	}
 
 	private void BuildFighters()
 	{
-		_goku = SpawnFighter("goku", GokuScene, new Vector3(-2.2f, 0.0f, 0.0f));
-		_buu = SpawnFighter("buu", BuuScene, new Vector3(2.2f, 0.0f, 0.0f));
+		_goku = SpawnFighter("goku", GokuScene, new Vector3(-2.8f, 0.0f, 0.0f));
+		_buu = SpawnFighter("buu", BuuScene, new Vector3(2.8f, 0.0f, 0.0f));
 	}
 
 	private Duelist SpawnFighter(string id, string scenePath, Vector3 position)
@@ -265,6 +267,8 @@ public partial class DuelDirector : Node3D
 		Node3D model = scene.Instantiate<Node3D>();
 		duelist.AddChild(model);
 		duelist.Bind(id, model);
+		duelist.NormalizeHeight(3.2f);
+		duelist.RotationDegrees = new Vector3(0.0f, id == "goku" ? -90.0f : 90.0f, 0.0f);
 
 		return duelist;
 	}

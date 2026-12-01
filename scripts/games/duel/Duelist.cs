@@ -13,12 +13,82 @@ public partial class Duelist : Node3D
 	public int Hp { get; private set; } = DuelRules.MaxHp;
 	public float Charge { get; private set; }
 	public Node3D BeamOrigin { get; private set; }
+	public float ChestHeight { get; private set; } = 2.0f;
 	public Node3D Model { get; private set; }
 
 	private GokuController _goku;
 	private KidBuuController _buu;
 	private MeshInstance3D _chargeOrb;
 	private bool _charging;
+	private double _firePoseUntil;
+
+	/// <summary>
+	/// Calcula a caixa dos meshes do modelo e encosta os pés no chão do nó,
+	/// independentemente da escala/origem do FBX.
+	/// </summary>
+	public void AlignToGround()
+	{
+		if (Model == null)
+			return;
+
+		Aabb bounds = ComputeBounds();
+
+		if (bounds.Size.Y <= 0.0f)
+			return;
+
+		float scaleY = Math.Max(0.0001f, GlobalTransform.Basis.Scale.Y);
+		Model.Position -= new Vector3(0.0f, bounds.Position.Y / scaleY, 0.0f);
+		ChestHeight = Math.Max(1.0f, bounds.Size.Y * 0.62f);
+		BeamOrigin.Position = new Vector3(0.0f, ChestHeight, 0.0f);
+		_chargeOrb.Position = Vector3.Zero;
+		Aabb aligned = ComputeBounds();
+		GD.Print(
+			$"Duel: {Id} altura={aligned.Size.Y:0.00} peito={ChestHeight:0.00} base={aligned.Position.Y:0.00}."
+		);
+	}
+
+	/// <summary>Escala o modelo para uma altura comum e reencosta no chão.</summary>
+	public void NormalizeHeight(float targetHeight)
+	{
+		if (Model == null)
+			return;
+
+		Aabb bounds = ComputeBounds();
+		float height = bounds.Size.Y;
+
+		if (height > 0.01f)
+			Scale *= targetHeight / height;
+
+		AlignToGround();
+	}
+
+	public Aabb ComputeBounds()
+	{
+		bool hasBounds = false;
+		Aabb bounds = default;
+
+		foreach (MeshInstance3D mesh in FindAll<MeshInstance3D>(Model))
+		{
+			// Efeitos com TopLevel (brilho no peito) não seguem o nó; ignorá-los
+			// evita que eles travem a altura calculada.
+			if (mesh.TopLevel)
+				continue;
+
+			Aabb world = mesh.GlobalTransform * mesh.GetAabb();
+
+			if (!hasBounds)
+			{
+				bounds = world;
+				hasBounds = true;
+			}
+			else
+			{
+				bounds = bounds.Merge(world);
+			}
+		}
+
+		return bounds;
+	}
 
 	public void Bind(string id, Node3D model)
 	{
@@ -63,7 +133,9 @@ public partial class Duelist : Node3D
 			_goku?.StopAtChargingPose();
 		}
 
-		_buu?.SetDuelPose(Charge, false);
+		if (Time.GetTicksMsec() / 1000.0 >= _firePoseUntil)
+			_buu?.SetDuelPose(Charge, false);
+
 		UpdateVisuals();
 	}
 
@@ -72,10 +144,31 @@ public partial class Duelist : Node3D
 		Charge = 0.0f;
 		_charging = false;
 
+		Vector3 direction = target - GlobalPosition;
+		direction.Y = 0.0f;
+
+		if (direction.LengthSquared() > 0.001f)
+		{
+			direction = direction.Normalized();
+			Vector3 rest = Position;
+			Tween lunge = CreateTween();
+			lunge
+				.TweenProperty(this, "position", rest + direction * 0.45f, 0.12f)
+				.SetTrans(Tween.TransitionType.Quad)
+				.SetEase(Tween.EaseType.Out);
+			lunge
+				.TweenProperty(this, "position", rest, 0.30f)
+				.SetTrans(Tween.TransitionType.Quad)
+				.SetEase(Tween.EaseType.InOut);
+		}
+
 		if (_goku != null)
 			_goku.PlayThrow(target);
 		else
+		{
 			_buu?.SetDuelPose(0.0f, true);
+			_firePoseUntil = Time.GetTicksMsec() / 1000.0 + 0.6;
+		}
 
 		UpdateVisuals();
 	}
@@ -137,6 +230,19 @@ public partial class Duelist : Node3D
 		_chargeOrb.Visible = Charge > 0.02f;
 		float scale = 0.35f + Charge * 1.6f;
 		_chargeOrb.Scale = new Vector3(scale, scale, scale);
+	}
+
+	private static System.Collections.Generic.IEnumerable<T> FindAll<T>(Node root)
+		where T : Node
+	{
+		if (root is T match)
+			yield return match;
+
+		foreach (Node child in root.GetChildren())
+		{
+			foreach (T found in FindAll<T>(child))
+				yield return found;
+		}
 	}
 
 	private static T FindChildOfType<T>(Node root)

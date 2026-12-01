@@ -14,7 +14,7 @@ public partial class KamehamehaBeam : Node3D
 		if (length < 0.01f)
 			return;
 
-		float radius = 0.08f + 0.22f * Mathf.Clamp(charge, 0.0f, 1.0f);
+		float radius = 0.14f + 0.36f * Mathf.Clamp(charge, 0.0f, 1.0f);
 
 		CylinderMesh mesh = new()
 		{
@@ -70,6 +70,31 @@ public partial class KamehamehaBeam : Node3D
 		};
 
 		beam.AddChild(sparks);
+
+		OmniLight3D light = new()
+		{
+			Name = "BeamLight",
+			LightColor = tint,
+			LightEnergy = 2.5f,
+			OmniRange = 6.0f,
+		};
+
+		beam.AddChild(light);
+
+		SphereMesh muzzleMesh = new() { Radius = radius * 1.2f, Height = radius * 2.4f };
+		MeshInstance3D muzzle = new()
+		{
+			Name = "Muzzle",
+			Mesh = muzzleMesh,
+			MaterialOverride = material,
+		};
+
+		muzzle.Scale = Vector3.One * 0.05f;
+		beam.AddChild(muzzle);
+
+		Tween flash = CreateTween();
+		flash.TweenProperty(muzzle, "scale", Vector3.One * 1.6f, 0.1f);
+		flash.TweenProperty(muzzle, "scale", Vector3.Zero, 0.25f);
 
 		Tween tween = CreateTween();
 		tween.TweenProperty(beam, "scale", new Vector3(0.2f, length, 0.2f), 0.5f);
