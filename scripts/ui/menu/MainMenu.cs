@@ -835,7 +835,7 @@ public partial class MainMenu : Control
 	{
 		// Obter IP local da máquina
 		string localIp = GetLocalIpAddress();
-		int httpPort = 8080;
+		int httpPort = NetworkPoseServer.DefaultHttpPort;
 
 		Control networkPanel = new Control
 		{
@@ -847,7 +847,7 @@ public partial class MainMenu : Control
 			OffsetLeft = -488.0f,
 			OffsetRight = -96.0f,
 			OffsetTop = 250.0f,
-			OffsetBottom = 360.0f,
+			OffsetBottom = 430.0f,
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
 
@@ -874,13 +874,13 @@ public partial class MainMenu : Control
 		panel.AddChild(ipLabel);
 
 		Label hint = MakeLabel(
-			"Acesse pelo celular/PC: http://" + localIp + ":" + httpPort,
+			"Escaneie o QR ou acesse http://" + localIp + ":" + httpPort,
 			_fontBody,
 			12,
 			Muted
 		);
 		hint.Position = new Vector2(24.0f, 82.0f);
-		hint.Size = new Vector2(300.0f, 0.0f);
+		hint.Size = new Vector2(220.0f, 0.0f);
 		hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		panel.AddChild(hint);
 
@@ -890,24 +890,28 @@ public partial class MainMenu : Control
 			11,
 			GoldSoft
 		);
-		hint2.Position = new Vector2(24.0f, 114.0f);
-		hint2.Size = new Vector2(300.0f, 0.0f);
+		hint2.Position = new Vector2(24.0f, 126.0f);
+		hint2.Size = new Vector2(220.0f, 0.0f);
+		hint2.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 		panel.AddChild(hint2);
+
+		// O QR do menu já carrega o token da sessão; a URL sem token
+		// seria recusada (403) quando acessada pela rede local.
+		QRCodeDisplay qr = new QRCodeDisplay
+		{
+			Name = "MenuQRCode",
+			ModuleSize = 3,
+			VisibleQR = true,
+		};
+
+		panel.AddChild(qr);
+		qr.SetUrl(NetworkSession.BuildUrl(localIp, httpPort));
+		qr.Position = new Vector2(392.0f - qr.Size.X - 18.0f, 24.0f);
 	}
 
 	private string GetLocalIpAddress()
 	{
-		try
-		{
-			var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
-			foreach (var ip in host.AddressList)
-			{
-				if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-					return ip.ToString();
-			}
-		}
-		catch { }
-		return "127.0.0.1";
+		return NetworkAddress.GetPrimaryLanIPv4()?.ToString() ?? "127.0.0.1";
 	}
 
 	private void BuildDragonBallFooter(Control parent)
@@ -1326,7 +1330,7 @@ public partial class MainMenu : Control
 			body,
 			InputMode.Network,
 			"REDE LOCAL",
-			"Vários dispositivos se conectam via Wi-Fi (escaneie o QR Code no menu). Cada um doa energia independente.",
+			"Vários dispositivos se conectam via Wi-Fi (escaneie o QR Code na tela). Cada um doa energia independente.",
 			new Color("00ffcc")
 		);
 

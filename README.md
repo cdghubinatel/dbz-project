@@ -220,11 +220,53 @@ Ao pressionar **INICIAR BATALHA**, o menu pede o modo da partida:
 | **CÂMERA** | `MainCamera.tscn` | Apenas o serviço de pose. O quadro de atalhos `+`/`-`/`R` fica oculto. |
 | **TECLADO** | `Main.tscn` | Apenas `+` adiciona, `-` remove e `R` reseta. |
 | **CÂMERA + TECLADO** | `MainCamera.tscn` | Soma a contagem da câmera à contribuição manual do teclado. |
+| **REDE LOCAL** | `MainCamera.tscn` | Celulares/PCs na mesma rede Wi-Fi doam energia pela página aberta pelo QR Code. |
 
 O modo escolhido é salvo em `user://settings.cfg` e reaparece como último modo
 na próxima abertura do seletor. Em **CÂMERA + TECLADO**, o teclado adiciona
 pessoas com a mão levantada à contagem da câmera; `R` zera a contribuição manual
 e a energia acumulada.
+
+### Modo rede local (coop por Wi-Fi)
+
+No modo **REDE LOCAL**, cada dispositivo que abre a página de doação conta como
+uma pessoa com a mão levantada enquanto mantém o botão pressionado. O jogo não
+usa a câmera nesse modo: o `PoseServiceManager` é desligado e o
+`NetworkRaisedPersonSource` passa a alimentar o `EnergyManager` com o total
+agregado.
+
+1. Inicie a batalha em **REDE LOCAL**.
+2. Escaneie o QR Code exibido no menu/HUD ou acesse `http://<ip-da-lan>:8080`.
+3. Mantenha o botão pressionado na página para doar energia.
+
+O QR Code inclui um **token aleatório por sessão**. Acesso por loopback (o
+próprio PC) funciona sem token; celulares na LAN precisam da URL completa do QR.
+Reiniciar o jogo invalida os QR Codes antigos.
+
+| Porta | Protocolo | Onde escuta | Uso |
+|---|---|---|---|
+| `8080` | TCP | LAN | Página de doação e API `/api/raise` / `/api/total` |
+| `5006` | TCP | `127.0.0.1` | Entrada JSON bruta para fontes externas |
+| `5005` | UDP | `127.0.0.1` | Serviço de pose local |
+
+Se a `8080` estiver ocupada, o jogo tenta as 10 portas seguintes
+(`8081`–`8090`), usa a primeira livre e atualiza o QR Code do HUD na batalha. O
+TCP segue o mesmo esquema (`5006`–`5016`). Apenas a porta HTTP precisa ser
+liberada no firewall; o `NetworkFirewall` tenta liberá-la automaticamente para
+a sub-rede local via `pkexec`/UAC. Em execução headless ele apenas registra o
+comando manual.
+
+Os limites (clientes, taxa por IP, tamanho do corpo, rate limit, headers de
+segurança) e o comando manual de UFW estão em
+[`docs/network-security.md`](docs/network-security.md). O tráfego é HTTP sem
+TLS: use apenas em uma rede local confiável, com isolamento de clientes (AP
+isolation) desligado no roteador.
+
+Para validar o modo rede sem celular:
+
+```bash
+bash tests/network_security_test.sh
+```
 
 ### Ordem de seleção da fonte
 
@@ -234,9 +276,11 @@ O `EnergyManager` procura fontes na seguinte ordem:
 2. `PoseInput` — serviço de câmera;
 3. `EnergyMockInput` — teclado.
 
-O modo escolhido define a cena e como as fontes são combinadas. As cenas
-`Main.tscn` e `MainReplay.tscn` continuam disponíveis como mocks de
-desenvolvimento, sem alterar o código do jogo.
+No modo **REDE LOCAL**, o `Main` cria um `NetworkInput` e troca a fonte do
+`EnergyManager` depois de subir o servidor. O modo escolhido define a cena e
+como as fontes são combinadas. As cenas `Main.tscn` e `MainReplay.tscn`
+continuam disponíveis como mocks de desenvolvimento, sem alterar o código do
+jogo.
 
 ## Configurações
 
@@ -419,6 +463,13 @@ GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
   ./tests/pose_service_e2e_test.sh
 ```
 
+Para validar o modo **REDE LOCAL** (headers, token do QR, `Content-Type` e rate
+limit) sem celular:
+
+```bash
+./tests/network_security_test.sh
+```
+
 O `EnergyManager` procura um nó `ReplayInput`; se não existir, procura `PoseInput`; por fim usa o `EnergyMockInput`. O menu principal abre `MainCamera.tscn`, então o fluxo normal usa o serviço UDP; `MainReplay.tscn` serve para testar o gate sem câmera e `Main.tscn` mantém o mock de teclado para desenvolvimento.
 
 Os parâmetros do gate ficam no inspetor do `EnergyManager`: `ParticipationGateEnabled`, `MinPeople` (4), `MinParticipation` (0,70), `LockedCap` (0,85) e `MaxEffectivePeople` (8).
@@ -542,7 +593,8 @@ scripts/
   effects/       Genki Dama, explosão e aura
   game/          Diretor, câmera, energia, configurações e input de demonstração
   input/         RaisedPersonSource, replay, keyboard, fonte UDP de pose e InputActions
-  ui/hud/        HUD, barra de ki e componentes visuais
+  network/       Servidor HTTP/TCP do modo rede, firewall, token e fonte agregada
+  ui/hud/        HUD, barra de ki, QR Code e componentes visuais
   ui/menu/       Menu principal, orbe e atmosfera
   world/         Ajuste de materiais da Kame House
 assets/
@@ -551,8 +603,8 @@ assets/
   environments/  Cenário e plano de fundo do menu
   fonts/         Bangers e Rajdhani (SIL Open Font License)
 replays/         Replays JSON para testar a contagem e o gate sem câmera
-tests/           Testes de fumaça headless e testes Python do serviço
-docs/            Protocolo e operação do serviço de pose
+tests/           Testes de fumaça headless, segurança de rede e testes Python do serviço
+docs/            Protocolo/operação do serviço de pose e segurança do modo rede
 tools/
   setup_pose_env.py     Cria .venv e instala OpenCV/rtmlib sem conflito
   run_totem.py          Supervisor do totem: serviço + Godot + watchdog
