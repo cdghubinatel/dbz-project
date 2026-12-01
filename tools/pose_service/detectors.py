@@ -98,13 +98,18 @@ class ReplayDetector:
         if self.status in {"offline", "warming_up"}:
             return []
 
+        people = current.get("people", [])
+
         detections: list[Detection] = []
         for index in range(min(detected, len(self._slots))):
+            flags = people[index] if index < len(people) else {}
             detections.append(
                 Detection(
                     box=self._slots[index],
                     raised=index < raised,
                     confidence=0.92,
+                    hands_together=bool(flags.get("hands_together", False)),
+                    arms_extended=bool(flags.get("arms_extended", False)),
                 )
             )
 

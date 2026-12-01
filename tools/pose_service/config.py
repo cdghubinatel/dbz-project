@@ -239,12 +239,30 @@ def validate_replay_document(data: Any) -> list[dict[str, Any]]:
         if status not in {"ok", "warming_up", "stale", "offline"}:
             raise ValueError(f"Replay: status inválido no frame {index}: {status!r}")
 
+        people_raw = raw.get("people", [])
+        if people_raw is None:
+            people_raw = []
+        if not isinstance(people_raw, list):
+            raise ValueError(f"Replay: 'people' inválido no frame {index}.")
+
+        people = []
+        for person_raw in people_raw[:detected]:
+            if not isinstance(person_raw, dict):
+                raise ValueError(f"Replay: pessoa inválida no frame {index}.")
+            people.append(
+                {
+                    "hands_together": bool(person_raw.get("hands_together", False)),
+                    "arms_extended": bool(person_raw.get("arms_extended", False)),
+                }
+            )
+
         frames.append(
             {
                 "time": time_value,
                 "detected": detected,
                 "raised": min(raised, detected),
                 "status": status,
+                "people": people,
             }
         )
         last_time = time_value

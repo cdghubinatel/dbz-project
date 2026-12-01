@@ -60,6 +60,15 @@ def build_parser() -> argparse.ArgumentParser:
     tracking.add_argument("--raised-on", type=int)
     tracking.add_argument("--raised-off", type=int)
 
+    duel = parser.add_argument_group("duelo")
+    duel.add_argument("--duel-slots", choices=["off", "single", "left_right"])
+    duel.add_argument("--duel-charge-seconds", type=float)
+    duel.add_argument("--duel-charge-decay", type=float)
+    duel.add_argument("--duel-gesture-on", type=int)
+    duel.add_argument("--duel-gesture-off", type=int)
+    duel.add_argument("--duel-fire-hold", type=float)
+    duel.add_argument("--duel-min-charge", type=float)
+
     operation = parser.add_argument_group("operação")
     operation.add_argument("--warmup", type=int)
     operation.add_argument("--no-people", dest="include_people", action="store_false", default=None)
@@ -123,6 +132,13 @@ def main(argv: list[str] | None = None) -> int:
         "track_min_hits": args.track_min_hits,
         "raised_on_frames": args.raised_on,
         "raised_off_frames": args.raised_off,
+        "duel_slots": args.duel_slots,
+        "duel_charge_seconds": args.duel_charge_seconds,
+        "duel_charge_decay_per_second": args.duel_charge_decay,
+        "duel_gesture_on_frames": args.duel_gesture_on,
+        "duel_gesture_off_frames": args.duel_gesture_off,
+        "duel_fire_hold_seconds": args.duel_fire_hold,
+        "duel_min_charge": args.duel_min_charge,
         "warmup_frames": args.warmup,
         "include_people": args.include_people,
         "preview": args.preview,

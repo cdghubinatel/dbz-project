@@ -110,6 +110,25 @@ class DuelConfigTests(unittest.TestCase):
         self.assertAlmostEqual(config.duel_fire_hold_seconds, 0.4)
         self.assertAlmostEqual(config.duel_min_charge, 0.25)
 
+    def test_replay_accepts_people_gesture_flags(self) -> None:
+        frames = validate_replay_document(
+            [
+                {
+                    "time": 0,
+                    "detected": 2,
+                    "raised": 0,
+                    "people": [
+                        {"hands_together": True},
+                        {"arms_extended": True},
+                    ],
+                }
+            ]
+        )
+
+        self.assertTrue(frames[0]["people"][0]["hands_together"])
+        self.assertFalse(frames[0]["people"][0]["arms_extended"])
+        self.assertTrue(frames[0]["people"][1]["arms_extended"])
+
     def test_duel_values_are_sanitized(self) -> None:
         config = ServiceConfig(
             duel_slots="lado",

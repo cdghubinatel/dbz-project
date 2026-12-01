@@ -13,6 +13,7 @@ from typing import Any, Sequence
 
 from .config import ServiceConfig
 from .detectors import DetectorError
+from .gesture import arms_extended, hands_together
 from .tracker import Detection
 
 # Ordem COCO usada pelo rtmlib (to_openpose=False).
@@ -213,6 +214,16 @@ class PoseDetector:
                         self.hand_margin,
                     ),
                     confidence=person_confidence(
+                        person_keypoints,
+                        person_scores,
+                        self.keypoint_threshold,
+                    ),
+                    hands_together=hands_together(
+                        person_keypoints,
+                        person_scores,
+                        self.keypoint_threshold,
+                    ),
+                    arms_extended=arms_extended(
                         person_keypoints,
                         person_scores,
                         self.keypoint_threshold,
