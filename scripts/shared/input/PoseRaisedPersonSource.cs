@@ -105,7 +105,7 @@ public partial class PoseRaisedPersonSource : RaisedPersonSource
 		if (frame == null)
 			return;
 
-		if (frame.Version > 1)
+		if (frame.Version > 2)
 		{
 			if (!_loggedUnsupportedVersion)
 			{
