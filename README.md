@@ -196,7 +196,9 @@ resolução da câmera mudar.
 Os padrões ficam em `tools/pose_service/config.example.json`. Cada jogo tem o
 seu arquivo em `config/pose/<jogo>.json`; na primeira execução, o jogo copia o
 padrão para `user://pose/<jogo>.json` e o serviço passa a usar essa cópia, para
-que a calibração de ROI de um jogo não afete o outro. Sem `--config`, o serviço
+que a calibração de ROI de um jogo não afete o outro. Nas execuções seguintes,
+campos novos do padrão são mesclados na cópia sem sobrescrever os valores já
+salvos; apagar `user://pose/<jogo>.json` restaura o padrão do zero. Sem `--config`, o serviço
 carrega e salva em `~/.config/genki-dama/pose_service.json` no Linux ou
 `%APPDATA%\genki-dama\pose_service.json` no Windows. A variável
 `GENKI_POSE_CONFIG` sobrescreve esse caminho. Também é possível passar tudo por

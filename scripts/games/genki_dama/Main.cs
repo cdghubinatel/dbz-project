@@ -183,7 +183,7 @@ public partial class Main : Node3D
 			PoseServiceManager poseManager = GetNodeOrNull<PoseServiceManager>("PoseServiceManager");
 			if (poseManager != null)
 			{
-				poseManager.PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find("genki-dama"));
+				poseManager.PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find(GameCatalog.GenkiDamaId));
 				GD.Print($"Main: args do serviço de pose = {poseManager.PoseServiceArgs}");
 			}
 		}

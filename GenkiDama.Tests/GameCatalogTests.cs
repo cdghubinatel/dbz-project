@@ -61,3 +61,38 @@ public class GameCatalogTests
         Assert.That(withoutConfig, Does.Not.Contain("--config"));
     }
 }
+
+[TestFixture]
+public class GameCatalogConfigTests
+{
+    [Test]
+    public void Validate_reports_empty_id()
+    {
+        var entries = new[] { new GameCatalogEntry("", "Sem id", "desc", "res://a.tscn", true, "") };
+
+        var problems = GameCatalog.Validate(entries, _ => true);
+
+        Assert.That(problems.Any(problem => problem.Contains("sem id")), Is.True);
+    }
+
+    [Test]
+    public void MergePoseConfig_keeps_existing_values_and_adds_new_defaults()
+    {
+        const string existing = "{\"roi\":[0.1,0.2,0.3,0.4],\"camera_index\":1}";
+        const string defaults = "{\"roi\":[0,0,1,1],\"camera_index\":0,\"duel_slots\":\"single\"}";
+
+        string merged = GameCatalog.MergePoseConfig(existing, defaults);
+
+        Assert.That(merged, Does.Contain("0.3"));
+        Assert.That(merged, Does.Contain("\"camera_index\": 1").Or.Contain("\"camera_index\":1"));
+        Assert.That(merged, Does.Contain("duel_slots"));
+    }
+
+    [Test]
+    public void MergePoseConfig_falls_back_to_defaults_when_existing_is_invalid()
+    {
+        string merged = GameCatalog.MergePoseConfig("not json", "{\"duel_slots\":\"single\"}");
+
+        Assert.That(merged, Does.Contain("duel_slots"));
+    }
+}

@@ -112,7 +112,7 @@ public partial class MainMenu : Control
 			AutoStop = true,
 			StartupDelaySeconds = 1.0f,
 			// Passa argumentos padrão; o usuário pode sobrescrever nas configurações
-			PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find("genki-dama"))
+			PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find(GameCatalog.GenkiDamaId))
 		};
 
 		AddChild(poseManager);
@@ -613,7 +613,7 @@ public partial class MainMenu : Control
 			Muted,
 			() =>
 			{
-				GameSettings.LastGameId = "genki-dama";
+				GameSettings.LastGameId = GameCatalog.GenkiDamaId;
 				GameSettings.Save();
 				GetTree().ChangeSceneToFile("res://scenes/shell/GameSelect.tscn");
 			}
@@ -1853,7 +1853,7 @@ public partial class MainMenu : Control
 			AutoStart = true,
 			AutoStop = true,
 			StartupDelaySeconds = 0.5f, // Mais rápido no refresh manual
-			PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find("genki-dama"))
+			PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find(GameCatalog.GenkiDamaId))
 		};
 
 		AddChild(poseManager);

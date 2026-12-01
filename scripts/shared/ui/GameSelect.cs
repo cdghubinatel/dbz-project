@@ -101,8 +101,13 @@ public partial class GameSelect : Control
 		column.AddChild(new Control { CustomMinimumSize = new Vector2(0.0f, 4.0f) });
 
 		int added = 0;
+		var seenIds = new HashSet<string>(StringComparer.Ordinal);
+
 		foreach (GameCatalogEntry entry in GameCatalog.All)
 		{
+			if (string.IsNullOrWhiteSpace(entry.Id) || !seenIds.Add(entry.Id))
+				continue;
+
 			if (!entry.Enabled || !FileAccess.FileExists(entry.ScenePath))
 				continue;
 
@@ -123,7 +128,7 @@ public partial class GameSelect : Control
 		}
 
 		Label footer = MakeLabel(
-			"ENTER  CONFIRMAR     ESC  VOLTAR     Q  SAIR",
+			"ENTER  CONFIRMAR     Q  SAIR",
 			_fontBody,
 			13,
 			Muted
@@ -189,11 +194,18 @@ public partial class GameSelect : Control
 		if (entry == null || !entry.Enabled || !FileAccess.FileExists(entry.ScenePath))
 			return;
 
+		Error error = GetTree().ChangeSceneToFile(entry.ScenePath);
+
+		if (error != Error.Ok)
+		{
+			GD.PushError($"GameSelect: falha ao abrir '{entry.Id}': {error}");
+			return;
+		}
+
 		GameSettings.LastGameId = entry.Id;
 		GameSettings.Save();
 
 		GD.Print($"GameSelect: abrindo '{entry.Id}'.");
-		GetTree().ChangeSceneToFile(entry.ScenePath);
 	}
 
 	private void FocusInitial()

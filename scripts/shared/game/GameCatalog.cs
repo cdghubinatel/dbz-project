@@ -2,6 +2,8 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 /// <summary>
 /// Entrada do seletor de jogos. Cada jogo tem uma cena de entrada e um
@@ -23,10 +25,17 @@ public sealed record GameCatalogEntry(
 /// </summary>
 public static class GameCatalog
 {
+    public const string GenkiDamaId = "genki-dama";
+
+    private static readonly JsonSerializerOptions PoseConfigJsonOptions = new()
+    {
+        WriteIndented = true,
+    };
+
     public static IReadOnlyList<GameCatalogEntry> All { get; } = new[]
     {
         new GameCatalogEntry(
-            "genki-dama",
+            GenkiDamaId,
             "GENKI DAMA",
             "Reúna o ki da Terra e detenha o Kid Buu",
             "res://scenes/games/genki-dama/MainMenu.tscn",
@@ -77,6 +86,9 @@ public static class GameCatalog
 
         foreach (var entry in all)
         {
+            if (string.IsNullOrWhiteSpace(entry.Id))
+                problems.Add("Entrada de catálogo sem id.");
+
             if (string.IsNullOrWhiteSpace(entry.ScenePath) || sceneExists == null || !sceneExists(entry.ScenePath))
                 problems.Add($"Cena do jogo '{entry.Id}' não existe: {entry.ScenePath}");
         }
@@ -105,6 +117,8 @@ public static class GameCatalog
     /// execução e devolve um caminho real de disco. O serviço Python roda fora
     /// do Godot e não consegue ler arquivos dentro do PCK exportado, por isso a
     /// cópia é lida pelo <c>FileAccess</c> do Godot e gravada em <c>user://</c>.
+    /// Nas execuções seguintes, campos novos do padrão são mesclados sem
+    /// sobrescrever a calibração já existente.
     /// </summary>
     public static string EnsurePoseConfig(GameCatalogEntry entry)
     {
@@ -119,23 +133,26 @@ public static class GameCatalog
         {
             DirAccess.MakeDirRecursiveAbsolute(targetDirectory);
 
-            if (
-                !Godot.FileAccess.FileExists(targetResource)
-                && Godot.FileAccess.FileExists(entry.PoseConfigPath)
-            )
-            {
-                string json = Godot.FileAccess.GetFileAsString(entry.PoseConfigPath);
+            if (!Godot.FileAccess.FileExists(entry.PoseConfigPath))
+                return System.IO.File.Exists(targetAbsolute) ? targetAbsolute : string.Empty;
 
-                if (!string.IsNullOrWhiteSpace(json))
-                {
-                    using var file = Godot.FileAccess.Open(
-                        targetResource,
-                        Godot.FileAccess.ModeFlags.Write
-                    );
+            string defaults = Godot.FileAccess.GetFileAsString(entry.PoseConfigPath);
 
-                    file?.StoreString(json);
-                }
-            }
+            if (string.IsNullOrWhiteSpace(defaults))
+                return System.IO.File.Exists(targetAbsolute) ? targetAbsolute : string.Empty;
+
+            string current = Godot.FileAccess.FileExists(targetResource)
+                ? Godot.FileAccess.GetFileAsString(targetResource)
+                : string.Empty;
+
+            string merged = MergePoseConfig(current, defaults);
+
+            using var file = Godot.FileAccess.Open(
+                targetResource,
+                Godot.FileAccess.ModeFlags.Write
+            );
+
+            file?.StoreString(merged);
         }
         catch (Exception error)
         {
@@ -145,6 +162,47 @@ public static class GameCatalog
         // Só devolve um caminho que o processo Python consegue abrir. Se a
         // cópia falhou, omite --config e o serviço usa o padrão global.
         return System.IO.File.Exists(targetAbsolute) ? targetAbsolute : string.Empty;
+    }
+
+    /// <summary>
+    /// Acrescenta ao JSON atual as chaves que só existem no padrão, mantendo
+    /// todos os valores já salvos (em especial a ROI calibrada). JSON atual
+    /// inválido é descartado em favor do padrão.
+    /// </summary>
+    public static string MergePoseConfig(string existingJson, string defaultsJson)
+    {
+        JsonObject defaults = TryParseObject(defaultsJson);
+
+        if (defaults == null)
+            return existingJson ?? string.Empty;
+
+        JsonObject existing = TryParseObject(existingJson);
+
+        if (existing == null)
+            return defaults.ToJsonString(PoseConfigJsonOptions);
+
+        foreach (var pair in defaults)
+        {
+            if (!existing.ContainsKey(pair.Key))
+                existing[pair.Key] = pair.Value?.DeepClone();
+        }
+
+        return existing.ToJsonString(PoseConfigJsonOptions);
+    }
+
+    private static JsonObject TryParseObject(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+
+        try
+        {
+            return JsonNode.Parse(json) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     public static string BuildPoseArgs(GameCatalogEntry entry, Func<string, bool> configExists)

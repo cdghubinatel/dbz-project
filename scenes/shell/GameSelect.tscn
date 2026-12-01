@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/shared/ui/GameSelect.cs" id="1_select"]
+[ext_resource type="Script" uid="uid://c5n8p3y2rtz6d" path="res://scripts/shared/ui/GameSelect.cs" id="1_select"]
 
 [node name="GameSelect" type="Control"]
 layout_mode = 3
