@@ -16,7 +16,7 @@ rm -f "$GENKI_POSE_CONFIG"
 "$GODOT_BIN" \
   --headless \
   --path "$ROOT" \
-  scenes/game/MainCamera.tscn \
+  scenes/games/genki-dama/MainCamera.tscn \
   --quit-after 12000 \
   >"$GODOT_LOG" 2>&1 &
 GODOT_PID=$!

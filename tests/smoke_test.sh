@@ -6,13 +6,13 @@ GODOT_BIN="${GODOT_BIN:-$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2
 LOG="${TMPDIR:-/tmp}/genki-dama-smoke.log"
 
 echo "== Build =="
-dotnet build "$PROJECT_ROOT/Genki Dama.sln" -v q --nologo
+dotnet build "$PROJECT_ROOT/DBZ Project.sln" -v q --nologo
 
 echo "== Replay headless =="
 "$GODOT_BIN" \
   --headless \
   --path "$PROJECT_ROOT" \
-  scenes/game/MainReplay.tscn \
+  scenes/games/genki-dama/MainReplay.tscn \
   --quit-after 12000 \
   2>&1 | tee "$LOG"
 

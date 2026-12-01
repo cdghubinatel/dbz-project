@@ -1,6 +1,6 @@
 [gd_scene load_steps=6 format=3 uid="uid://cv31utbbm5umu"]
 
-[ext_resource type="PackedScene" path="res://scenes/world/KameHouse.tscn" id="1_kame"]
+[ext_resource type="PackedScene" path="res://scenes/shared/world/KameHouse.tscn" id="1_kame"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_c01mt"]
 sky_top_color = Color(0.42352942, 0.32941177, 0.78039217, 1)

@@ -23,7 +23,7 @@ sleep 0.5
 "$GODOT_BIN" \
   --headless \
   --path "$PROJECT_ROOT" \
-  scenes/game/MainCamera.tscn \
+  scenes/games/genki-dama/MainCamera.tscn \
   --quit-after 300 \
   2>&1 | tee "$LOG"
 

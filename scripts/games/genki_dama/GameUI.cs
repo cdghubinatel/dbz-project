@@ -123,7 +123,7 @@ public partial class GameUI : CanvasLayer
 	private static readonly Color Danger = new Color("ff5a3c");
 
 	private const float ResultAutoReturnSeconds = 20.0f;
-	private const string MenuScene = "res://scenes/ui/menu/MainMenu.tscn";
+	private const string MenuScene = "res://scenes/games/genki-dama/MainMenu.tscn";
 	private const float SensorPanelWidth = 440.0f;
 	private const float SensorPanelHeight = 260.0f;
 

@@ -13,8 +13,8 @@ using System.Text.Json;
 /// </summary>
 public partial class MainMenu : Control
 {
-	private const string CameraGameScene = "res://scenes/game/MainCamera.tscn";
-	private const string KeyboardGameScene = "res://scenes/game/Main.tscn";
+	private const string CameraGameScene = "res://scenes/games/genki-dama/MainCamera.tscn";
+	private const string KeyboardGameScene = "res://scenes/games/genki-dama/Main.tscn";
 
 	private static readonly Color Gold = new Color("ffb020");
 	private static readonly Color GoldSoft = new Color("ffd36a");

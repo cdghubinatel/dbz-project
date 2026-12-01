@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 /// </summary>
 public partial class Main : Node3D
 {
-	private const string MenuScene = "res://scenes/ui/menu/MainMenu.tscn";
+	private const string MenuScene = "res://scenes/games/genki-dama/MainMenu.tscn";
 
 	[Signal]
 	public delegate void PhaseChangedEventHandler(int phase);

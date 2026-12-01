@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://cstsxg82gf5iu"]
 
-[ext_resource type="Script" uid="uid://bw1e8qjiy7qbv" path="res://scripts/ui/hud/GameUI.cs" id="1_ui"]
+[ext_resource type="Script" uid="uid://bw1e8qjiy7qbv" path="res://scripts/games/genki_dama/GameUI.cs" id="1_ui"]
 
 [node name="GameUI" type="CanvasLayer"]
 layer = 10

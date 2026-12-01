@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d60ov673oy7l"]
 
-[ext_resource type="Script" uid="uid://bdcv8gn47h5fx" path="res://scripts/effects/GenkiDamaController.cs" id="1_rswcj"]
+[ext_resource type="Script" uid="uid://bdcv8gn47h5fx" path="res://scripts/shared/effects/GenkiDamaController.cs" id="1_rswcj"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_ucufk"]
 
