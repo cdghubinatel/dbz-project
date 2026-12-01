@@ -24,6 +24,14 @@ mudança de `fire_seq`, comparando por `(id, fire_seq)`.
 Disparo com menos de **25%** de carga vira **fizzle**: nenhum dano e 1 s de
 recuperação. A HUD mostra "FIZZLE!".
 
+## Feedback visual
+
+- Orbe de carga cresce no ponto de disparo; o Goku entra na animação de carga e o
+  Kid Buu assume uma pose procedural de braços recolhidos.
+- O feixe é um cilindro emissivo com partículas, ~0,8 s, com espessura pela carga.
+- Durante a contagem a HUD mostra o tutorial dos gestos; no fim, a tela de
+  resultado distingue K.O., tempo e morte súbita.
+
 ## Regras
 
 - HP 100 por lutador.

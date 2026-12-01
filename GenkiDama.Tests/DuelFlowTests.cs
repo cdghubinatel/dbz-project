@@ -95,6 +95,19 @@ public class DuelFlowTests
     }
 
     [Test]
+    public void Round_reason_distinguishes_knockout_and_timeout()
+    {
+        DuelFlow knockout = InFight();
+        knockout.ApplyDamage(B, 100);
+        knockout.Tick(101.0);
+        Assert.That(knockout.LastRoundReason, Is.EqualTo(DuelRoundReason.Knockout));
+
+        DuelFlow timeout = InFight();
+        timeout.Tick(100.0 + DuelRules.RoundSeconds);
+        Assert.That(timeout.LastRoundReason, Is.EqualTo(DuelRoundReason.Timeout));
+    }
+
+    [Test]
     public void Two_wins_end_the_match()
     {
         DuelFlow flow = InFight();

@@ -57,7 +57,13 @@ public partial class Duelist : Node3D
 			_goku?.StartCharging();
 			_buu?.BeginGlow(0.2f);
 		}
+		else if (_charging && Charge <= 0.02f)
+		{
+			_charging = false;
+			_goku?.StopAtChargingPose();
+		}
 
+		_buu?.SetDuelPose(Charge, false);
 		UpdateVisuals();
 	}
 
@@ -69,7 +75,7 @@ public partial class Duelist : Node3D
 		if (_goku != null)
 			_goku.PlayThrow(target);
 		else
-			_buu?.ReactToGenkiDama();
+			_buu?.SetDuelPose(0.0f, true);
 
 		UpdateVisuals();
 	}

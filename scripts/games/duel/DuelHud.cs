@@ -11,6 +11,7 @@ public partial class DuelHud : CanvasLayer
 	private Label _statusA;
 	private Label _statusB;
 	private Label _center;
+	private Label _hint;
 
 	public override void _Ready()
 	{
@@ -53,6 +54,13 @@ public partial class DuelHud : CanvasLayer
 		_center.OffsetRight = 0;
 		_center.OffsetTop = -60;
 		_center.OffsetBottom = 60;
+
+		_hint = BuildLabel(root, new Vector2(0, 0), 20, new Color(0.86f, 0.92f, 0.97f), false, true);
+		_hint.VerticalAlignment = VerticalAlignment.Center;
+		_hint.AnchorTop = 0.5f;
+		_hint.AnchorBottom = 0.5f;
+		_hint.OffsetTop = 64;
+		_hint.OffsetBottom = 110;
 	}
 
 	public void Update(
@@ -82,6 +90,15 @@ public partial class DuelHud : CanvasLayer
 	}
 
 	public void SetCenter(string text) => _center.Text = text;
+
+	public void SetHint(string text) => _hint.Text = text;
+
+	public void ShowTutorial(bool visible)
+	{
+		_hint.Text = visible
+			? "MÃOS JUNTAS NO QUADRIL = CARREGAR   //   BRAÇOS ESTENDIDOS = DISPARAR"
+			: "";
+	}
 
 	private ProgressBar BuildBar(
 		Control root,

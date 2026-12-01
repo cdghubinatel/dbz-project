@@ -52,8 +52,28 @@ public partial class KamehamehaBeam : Node3D
 			from + direction * 0.5f
 		);
 
+		CpuParticles3D sparks = new()
+		{
+			Name = "Sparks",
+			Amount = 48,
+			Lifetime = 0.5,
+			EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere,
+			EmissionSphereRadius = radius,
+			Direction = Vector3.Up,
+			Spread = 180.0f,
+			InitialVelocityMin = 0.4f,
+			InitialVelocityMax = 1.6f,
+			Gravity = Vector3.Zero,
+			Mesh = new SphereMesh { Radius = 0.03f, Height = 0.06f },
+			Color = tint,
+			Emitting = true,
+		};
+
+		beam.AddChild(sparks);
+
 		Tween tween = CreateTween();
-		tween.TweenProperty(beam, "scale", new Vector3(0.15f, length, 0.15f), 0.35f);
+		tween.TweenProperty(beam, "scale", new Vector3(0.2f, length, 0.2f), 0.5f);
+		tween.TweenInterval(0.3f);
 		tween.TweenCallback(Callable.From(beam.QueueFree));
 	}
 }

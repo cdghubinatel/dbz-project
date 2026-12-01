@@ -11,6 +11,14 @@ public enum DuelPhase
 	MatchResult,
 }
 
+public enum DuelRoundReason
+{
+	None,
+	Knockout,
+	Timeout,
+	SuddenDeath,
+}
+
 public readonly record struct FireEvent(
 	string DuelistId,
 	float Charge,
@@ -47,6 +55,7 @@ public sealed class DuelFlow
 	public int HpB { get; private set; } = DuelRules.MaxHp;
 	public bool IsSuddenDeath { get; private set; }
 	public DuelRoundOutcome LastRound { get; private set; } = DuelRoundOutcome.None;
+	public DuelRoundReason LastRoundReason { get; private set; } = DuelRoundReason.None;
 
 	private double _countdownEndsAt;
 	private double _fightStartedAt;
@@ -58,7 +67,10 @@ public sealed class DuelFlow
 		HpA = DuelRules.MaxHp;
 		HpB = DuelRules.MaxHp;
 		_pending.Clear();
+		_lastFireAt.Clear();
+		_lastFizzleAt = double.NegativeInfinity;
 		LastRound = DuelRoundOutcome.None;
+		LastRoundReason = DuelRoundReason.None;
 	}
 
 	public void StartSuddenDeath(double now)
@@ -87,7 +99,7 @@ public sealed class DuelFlow
 
 		// Morte súbita só termina por dano; o tempo não decide.
 		if (!IsSuddenDeath && now - _fightStartedAt >= DuelRules.RoundSeconds)
-			EndRound(DuelRules.RoundOutcome(HpA, HpB));
+			EndRound(DuelRules.RoundOutcome(HpA, HpB), DuelRoundReason.Timeout);
 	}
 
 	public void RegisterFire(FireEvent fire)
@@ -126,12 +138,15 @@ public sealed class DuelFlow
 
 		if (IsSuddenDeath)
 		{
-			EndRound(duelistId == _idA ? DuelRoundOutcome.B : DuelRoundOutcome.A);
+			EndRound(
+				duelistId == _idA ? DuelRoundOutcome.B : DuelRoundOutcome.A,
+				DuelRoundReason.SuddenDeath
+			);
 			return;
 		}
 
 		if (HpA <= 0 || HpB <= 0)
-			EndRound(DuelRules.RoundOutcome(HpA, HpB));
+			EndRound(DuelRules.RoundOutcome(HpA, HpB), DuelRoundReason.Knockout);
 	}
 
 	public void Advance(double now)
@@ -190,9 +205,10 @@ public sealed class DuelFlow
 			ApplyDamage(OpponentOf(fire.DuelistId), DuelRules.Damage(fire.Charge));
 	}
 
-	private void EndRound(DuelRoundOutcome outcome)
+	private void EndRound(DuelRoundOutcome outcome, DuelRoundReason reason)
 	{
 		LastRound = outcome;
+		LastRoundReason = reason;
 		Phase = DuelPhase.RoundResult;
 
 		if (outcome == DuelRoundOutcome.A || outcome == DuelRoundOutcome.Draw)
@@ -204,5 +220,5 @@ public sealed class DuelFlow
 			Phase = DuelPhase.MatchResult;
 	}
 
-	private string OpponentOf(string duelistId) => duelistId == _idA ? _idB : _idA;
+	public string OpponentOf(string duelistId) => duelistId == _idA ? _idB : _idA;
 }

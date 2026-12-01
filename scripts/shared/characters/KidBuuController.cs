@@ -357,6 +357,46 @@ public partial class KidBuuController : Node3D
 	}
 
 	/// <summary>Ponto de energia no peito, usado também como origem da explosão.</summary>
+	/// <summary>
+	/// Pose procedural do duelo: braços recolhidos enquanto carrega e
+	/// estendidos no disparo. Não depende de clipe novo.
+	/// </summary>
+	public void SetDuelPose(float charge, bool firing)
+	{
+		if (_skeleton == null)
+			return;
+
+		float t = Mathf.Clamp(charge, 0.0f, 1.0f);
+
+		if (firing)
+		{
+			float arm = -Mathf.DegToRad(82.0f);
+			ComposeBone(_leftArmBone, arm, 0.0f);
+			ComposeBone(_rightArmBone, arm, 0.0f);
+			ComposeBone(_leftForeArmBone, 0.0f, 0.0f);
+			ComposeBone(_rightForeArmBone, 0.0f, 0.0f);
+			return;
+		}
+
+		if (t <= 0.01f)
+		{
+			ComposeBone(_leftArmBone, 0.0f, 0.0f);
+			ComposeBone(_rightArmBone, 0.0f, 0.0f);
+			ComposeBone(_leftForeArmBone, 0.0f, 0.0f);
+			ComposeBone(_rightForeArmBone, 0.0f, 0.0f);
+			return;
+		}
+
+		float chargeArm = -Mathf.DegToRad(18.0f + 34.0f * t);
+		float inward = Mathf.DegToRad(22.0f * (1.0f - t));
+		float elbow = -Mathf.DegToRad(72.0f * t);
+
+		ComposeBone(_leftArmBone, chargeArm, inward);
+		ComposeBone(_rightArmBone, chargeArm, -inward);
+		ComposeBone(_leftForeArmBone, elbow, 0.0f);
+		ComposeBone(_rightForeArmBone, elbow, 0.0f);
+	}
+
 	public Vector3 GetChestGlowPosition()
 	{
 		Vector3 forward = GlobalBasis.Z;

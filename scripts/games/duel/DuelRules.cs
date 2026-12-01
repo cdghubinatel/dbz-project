@@ -30,7 +30,7 @@ public static class DuelRules
 		if (clamped < MinCharge)
 			return 0;
 
-		return (int)MathF.Round(10.0f + 40.0f * clamped);
+		return (int)MathF.Round(10.0f + 40.0f * clamped, MidpointRounding.AwayFromZero);
 	}
 
 	public static int ClashDamage(float chargeA, float chargeB)
@@ -39,7 +39,7 @@ public static class DuelRules
 			Math.Clamp(chargeA, 0.0f, 1.0f) - Math.Clamp(chargeB, 0.0f, 1.0f)
 		);
 
-		return (int)MathF.Round(difference * 40.0f);
+		return (int)MathF.Round(difference * 40.0f, MidpointRounding.AwayFromZero);
 	}
 
 	public static DuelRoundOutcome RoundOutcome(int hpA, int hpB)

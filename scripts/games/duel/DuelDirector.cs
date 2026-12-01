@@ -177,9 +177,12 @@ public partial class DuelDirector : Node3D
 				_hpA = _flow.HpA;
 				_hpB = _flow.HpB;
 				_hud.SetCenter("CARREGUE!");
+				_hud.SetHint("");
+				_hud.ShowTutorial(true);
 				break;
 
 			case DuelPhase.Fight:
+				_hud.ShowTutorial(false);
 				_hud.SetCenter("LUTE!");
 				_inputA.ResetPending();
 				_inputB.ResetPending();
@@ -193,8 +196,23 @@ public partial class DuelDirector : Node3D
 				break;
 
 			case DuelPhase.RoundResult:
-				_hud.SetCenter(_flow.LastRound == DuelRoundOutcome.Draw ? "EMPATE" : "K.O. — TEMPO");
-				GD.Print($"Duel: round terminou ({_flow.LastRound}).");
+				string reason = _flow.LastRoundReason switch
+				{
+					DuelRoundReason.Knockout => "K.O.!",
+					DuelRoundReason.Timeout => "TEMPO!",
+					DuelRoundReason.SuddenDeath => "MORTE SÚBITA!",
+					_ => "ROUND ENCERRADO",
+				};
+
+				_hud.SetCenter(
+					_flow.LastRound == DuelRoundOutcome.Draw ? $"{reason} EMPATE" : reason
+				);
+				_hud.SetHint(
+					_flow.LastRound == DuelRoundOutcome.Draw
+						? "O round conta para os dois"
+						: ""
+				);
+				GD.Print($"Duel: round terminou ({_flow.LastRoundReason}/{_flow.LastRound}).");
 				break;
 
 			case DuelPhase.MatchResult:
@@ -205,6 +223,8 @@ public partial class DuelDirector : Node3D
 							? "GOKU VENCE!"
 							: "KID BUU VENCE!";
 				_hud.SetCenter(winner);
+				_hud.SetHint("VOLTANDO AO MENU DO DUELO...");
+				_hud.ShowTutorial(false);
 				GD.Print($"Duel: resultado — {winner}");
 				break;
 		}

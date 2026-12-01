@@ -16,6 +16,12 @@ public class DuelRulesTests
     }
 
     [Test]
+    public void Damage_rounds_half_away_from_zero()
+    {
+        Assert.That(DuelRules.Damage(0.2625f), Is.EqualTo(21));
+    }
+
+    [Test]
     public void Clash_uses_charge_difference()
     {
         Assert.That(DuelRules.ClashDamage(0.9f, 0.4f), Is.EqualTo(20));
