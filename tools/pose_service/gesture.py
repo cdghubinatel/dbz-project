@@ -1,0 +1,199 @@
+"""Geometria do gesto de Kamehameha a partir dos 17 keypoints COCO.
+
+O gesto é lido apenas em 2D, então não depende de profundidade: carga é
+"mãos juntas na altura do quadril, braços dobrados"; disparo é "mãos separadas
+na altura do peito, braços esticados". A classificação é pura para poder ser
+testada sem modelo nem câmera.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Sequence
+
+LEFT_SHOULDER = 5
+RIGHT_SHOULDER = 6
+LEFT_ELBOW = 7
+RIGHT_ELBOW = 8
+LEFT_WRIST = 9
+RIGHT_WRIST = 10
+LEFT_HIP = 11
+RIGHT_HIP = 12
+
+ARMS = (
+    (LEFT_SHOULDER, LEFT_ELBOW, LEFT_WRIST),
+    (RIGHT_SHOULDER, RIGHT_ELBOW, RIGHT_WRIST),
+)
+
+CHARGE_WRIST_SPREAD = 0.35
+CHARGE_ARM_REACH = 0.55
+CHARGE_HIP_MARGIN = 0.15
+FIRE_WRIST_SPREAD = 0.35
+FIRE_ARM_REACH = 0.55
+FIRE_SHOULDER_MARGIN = 0.25
+FIRE_ELBOW_DEGREES = 150.0
+HIP_FALLBACK = 0.35
+
+
+def _point(
+    keypoints: Sequence[Sequence[float]], scores: Sequence[float], index: int, threshold: float
+) -> tuple[float, float] | None:
+    if index >= len(keypoints) or index >= len(scores):
+        return None
+    if float(scores[index]) < threshold:
+        return None
+
+    x, y = (float(value) for value in keypoints[index][:2])
+    if x == 0.0 and y == 0.0:
+        return None
+
+    return (x, y)
+
+
+def _person_height(
+    keypoints: Sequence[Sequence[float]], scores: Sequence[float], threshold: float
+) -> float | None:
+    ys = [
+        float(keypoints[index][1])
+        for index in range(min(len(keypoints), len(scores)))
+        if float(scores[index]) >= threshold
+        and not (float(keypoints[index][0]) == 0.0 and float(keypoints[index][1]) == 0.0)
+    ]
+
+    if len(ys) < 2:
+        return None
+
+    height = max(ys) - min(ys)
+    return height if height > 1e-6 else None
+
+
+def _distance(a: tuple[float, float], b: tuple[float, float]) -> float:
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def _elbow_angle(
+    shoulder: tuple[float, float],
+    elbow: tuple[float, float],
+    wrist: tuple[float, float],
+) -> float:
+    upper = (shoulder[0] - elbow[0], shoulder[1] - elbow[1])
+    lower = (wrist[0] - elbow[0], wrist[1] - elbow[1])
+    upper_length = math.hypot(*upper)
+    lower_length = math.hypot(*lower)
+
+    if upper_length < 1e-6 or lower_length < 1e-6:
+        return 0.0
+
+    cosine = (upper[0] * lower[0] + upper[1] * lower[1]) / (upper_length * lower_length)
+    return math.degrees(math.acos(max(-1.0, min(1.0, cosine))))
+
+
+def _hip_y(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    threshold: float,
+    shoulder_y: float,
+    person_height: float,
+) -> float:
+    hips = [
+        _point(keypoints, scores, index, threshold) for index in (LEFT_HIP, RIGHT_HIP)
+    ]
+    visible = [point for point in hips if point is not None]
+
+    if visible:
+        return sum(point[1] for point in visible) / len(visible)
+
+    return shoulder_y + HIP_FALLBACK * person_height
+
+
+def hands_together(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    threshold: float,
+) -> bool:
+    person_height = _person_height(keypoints, scores, threshold)
+    if person_height is None:
+        return False
+
+    left_wrist = _point(keypoints, scores, LEFT_WRIST, threshold)
+    right_wrist = _point(keypoints, scores, RIGHT_WRIST, threshold)
+    left_shoulder = _point(keypoints, scores, LEFT_SHOULDER, threshold)
+    right_shoulder = _point(keypoints, scores, RIGHT_SHOULDER, threshold)
+
+    if None in (left_wrist, right_wrist, left_shoulder, right_shoulder):
+        return False
+
+    shoulder_y = (left_shoulder[1] + right_shoulder[1]) / 2.0
+    hip_y = _hip_y(keypoints, scores, threshold, shoulder_y, person_height)
+
+    if _distance(left_wrist, right_wrist) > CHARGE_WRIST_SPREAD * person_height:
+        return False
+
+    minimum_y = shoulder_y + CHARGE_HIP_MARGIN * person_height
+    maximum_y = hip_y + CHARGE_HIP_MARGIN * person_height
+
+    for wrist in (left_wrist, right_wrist):
+        if not minimum_y <= wrist[1] <= maximum_y:
+            return False
+
+    return (
+        _distance(left_wrist, left_shoulder) <= CHARGE_ARM_REACH * person_height
+        and _distance(right_wrist, right_shoulder) <= CHARGE_ARM_REACH * person_height
+    )
+
+
+def arms_extended(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    threshold: float,
+) -> bool:
+    person_height = _person_height(keypoints, scores, threshold)
+    if person_height is None:
+        return False
+
+    left_wrist = _point(keypoints, scores, LEFT_WRIST, threshold)
+    right_wrist = _point(keypoints, scores, RIGHT_WRIST, threshold)
+    left_shoulder = _point(keypoints, scores, LEFT_SHOULDER, threshold)
+    right_shoulder = _point(keypoints, scores, RIGHT_SHOULDER, threshold)
+
+    if None in (left_wrist, right_wrist, left_shoulder, right_shoulder):
+        return False
+
+    shoulder_y = (left_shoulder[1] + right_shoulder[1]) / 2.0
+    hip_y = _hip_y(keypoints, scores, threshold, shoulder_y, person_height)
+
+    if _distance(left_wrist, right_wrist) < FIRE_WRIST_SPREAD * person_height:
+        return False
+
+    minimum_y = shoulder_y - FIRE_SHOULDER_MARGIN * person_height
+    maximum_y = hip_y
+
+    for wrist in (left_wrist, right_wrist):
+        if not minimum_y <= wrist[1] <= maximum_y:
+            return False
+
+    for shoulder_index, elbow_index, wrist_index in ARMS:
+        shoulder = _point(keypoints, scores, shoulder_index, threshold)
+        elbow = _point(keypoints, scores, elbow_index, threshold)
+        wrist = _point(keypoints, scores, wrist_index, threshold)
+
+        if shoulder is None or elbow is None or wrist is None:
+            return False
+        if _distance(wrist, shoulder) < FIRE_ARM_REACH * person_height:
+            return False
+        if _elbow_angle(shoulder, elbow, wrist) < FIRE_ELBOW_DEGREES:
+            return False
+
+    return True
+
+
+def classify_gesture(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    threshold: float,
+) -> str:
+    if arms_extended(keypoints, scores, threshold):
+        return "firing"
+    if hands_together(keypoints, scores, threshold):
+        return "charging"
+    return "idle"
