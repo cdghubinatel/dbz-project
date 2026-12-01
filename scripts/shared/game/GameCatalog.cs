@@ -42,6 +42,14 @@ public static class GameCatalog
             true,
             "res://config/pose/genki_dama.json"
         ),
+        new GameCatalogEntry(
+            "duel",
+            "DUELO KAMEHAMEHA",
+            "Carregue e dispare contra Kid Buu — 1x1",
+            "res://scenes/games/duel/DuelMenu.tscn",
+            true,
+            "res://config/pose/duel.json"
+        ),
     };
 
     public static GameCatalogEntry Find(string id)

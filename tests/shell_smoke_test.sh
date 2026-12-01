@@ -16,7 +16,7 @@ echo "== Seletor de jogos headless =="
   --quit-after 300 \
   2>&1 | tee "$LOG"
 
-grep -q "GameSelect: 1 jogo" "$LOG"
+grep -qE "GameSelect: [1-9][0-9]* jogo" "$LOG"
 grep -q -- "--config" "$LOG"
 
 if grep -qE "^(ERROR|SCRIPT ERROR)" "$LOG"; then

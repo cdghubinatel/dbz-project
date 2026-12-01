@@ -1,0 +1,185 @@
+using Godot;
+
+/// <summary>HUD do duelo: HP, carga, placar de rounds e avisos centrais.</summary>
+public partial class DuelHud : CanvasLayer
+{
+	private ProgressBar _hpA;
+	private ProgressBar _hpB;
+	private ProgressBar _chargeA;
+	private ProgressBar _chargeB;
+	private Label _score;
+	private Label _statusA;
+	private Label _statusB;
+	private Label _center;
+
+	public override void _Ready()
+	{
+		Control root = new()
+		{
+			Name = "HudRoot",
+			MouseFilter = Control.MouseFilterEnum.Ignore,
+		};
+
+		AddChild(root);
+		root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+		_hpA = BuildBar(root, new Vector2(48, 40), "GOKU", new Color(0.35f, 0.8f, 1.0f));
+		_chargeA = BuildBar(root, new Vector2(48, 78), "", new Color(1.0f, 0.7f, 0.2f), 18);
+		_statusA = BuildLabel(root, new Vector2(48, 100), 14, new Color(0.86f, 0.92f, 0.97f));
+
+		_hpB = BuildBar(
+			root,
+			new Vector2(48, 40),
+			"KID BUU",
+			new Color(1.0f, 0.35f, 0.35f),
+			right: true
+		);
+		_chargeB = BuildBar(
+			root,
+			new Vector2(48, 78),
+			"",
+			new Color(1.0f, 0.55f, 0.2f),
+			18,
+			right: true
+		);
+		_statusB = BuildLabel(root, new Vector2(48, 100), 14, new Color(0.86f, 0.92f, 0.97f), true);
+
+		_score = BuildLabel(root, new Vector2(0, 30), 34, new Color(1.0f, 0.75f, 0.25f), false, true);
+		_center = BuildLabel(root, new Vector2(0, 0), 44, new Color(1.0f, 1.0f, 1.0f), false, true);
+		_center.VerticalAlignment = VerticalAlignment.Center;
+		_center.AnchorTop = 0.5f;
+		_center.AnchorBottom = 0.5f;
+		_center.OffsetLeft = 0;
+		_center.OffsetRight = 0;
+		_center.OffsetTop = -60;
+		_center.OffsetBottom = 60;
+	}
+
+	public void Update(
+		DuelFlow flow,
+		float chargeA,
+		float chargeB,
+		bool outA,
+		bool outB
+	)
+	{
+		_hpA.Value = flow.HpA;
+		_hpB.Value = flow.HpB;
+		_chargeA.Value = chargeA * 100.0f;
+		_chargeB.Value = chargeB * 100.0f;
+		_score.Text = $"{flow.WinsA}  —  {flow.WinsB}";
+
+		_statusA.Text = outA
+			? "PROCURE A CÂMERA"
+			: chargeA >= DuelRules.MinCharge
+				? $"CARGA {chargeA * 100.0f:0}%"
+				: "CARREGUE!";
+		_statusB.Text = outB
+			? "PROCURE A CÂMERA"
+			: chargeB >= DuelRules.MinCharge
+				? $"CARGA {chargeB * 100.0f:0}%"
+				: "CARREGUE!";
+	}
+
+	public void SetCenter(string text) => _center.Text = text;
+
+	private ProgressBar BuildBar(
+		Control root,
+		Vector2 position,
+		string title,
+		Color color,
+		float height = 28,
+		bool right = false
+	)
+	{
+		ProgressBar bar = new()
+		{
+			Name = $"Bar{position.X:0}_{position.Y:0}_{height:0}_{(right ? "R" : "L")}",
+			MinValue = 0,
+			MaxValue = 100,
+			Value = 100,
+			ShowPercentage = false,
+			CustomMinimumSize = new Vector2(320, height),
+			AnchorLeft = right ? 1.0f : 0.0f,
+			AnchorRight = right ? 1.0f : 0.0f,
+			OffsetLeft = right ? -position.X - 320 : position.X,
+			OffsetRight = right ? -position.X : position.X + 320,
+			OffsetTop = position.Y,
+			OffsetBottom = position.Y + height,
+		};
+
+		StyleBoxFlat fill = new()
+		{
+			BgColor = color,
+			CornerRadiusTopLeft = 3,
+			CornerRadiusTopRight = 3,
+			CornerRadiusBottomLeft = 3,
+			CornerRadiusBottomRight = 3,
+		};
+
+		StyleBoxFlat background = new() { BgColor = new Color(0.05f, 0.07f, 0.1f, 0.85f) };
+
+		bar.AddThemeStyleboxOverride("fill", fill);
+		bar.AddThemeStyleboxOverride("background", background);
+		root.AddChild(bar);
+
+		if (!string.IsNullOrEmpty(title))
+		{
+			Label label = BuildLabel(
+				root,
+				new Vector2(position.X, position.Y + height + 2),
+				14,
+				color,
+				right
+			);
+			label.Text = title;
+		}
+
+		return bar;
+	}
+
+	private Label BuildLabel(
+		Control root,
+		Vector2 position,
+		int size,
+		Color color,
+		bool right = false,
+		bool centered = false
+	)
+	{
+		Font font = GD.Load<FontFile>("res://assets/fonts/Rajdhani-Bold.ttf");
+
+		Label label = new()
+		{
+			Text = "",
+			MouseFilter = Control.MouseFilterEnum.Ignore,
+			HorizontalAlignment = centered
+				? HorizontalAlignment.Center
+				: right
+					? HorizontalAlignment.Right
+					: HorizontalAlignment.Left,
+			AnchorLeft = right ? 1.0f : 0.0f,
+			AnchorRight = right ? 1.0f : 0.0f,
+			OffsetLeft = right ? -position.X - 320 : position.X,
+			OffsetRight = right ? -position.X : position.X + 320,
+			OffsetTop = position.Y,
+			OffsetBottom = position.Y + 24,
+		};
+
+		if (centered)
+		{
+			label.AnchorLeft = 0.0f;
+			label.AnchorRight = 1.0f;
+			label.OffsetLeft = 0;
+			label.OffsetRight = 0;
+		}
+
+		if (font != null)
+			label.AddThemeFontOverride("font", font);
+
+		label.AddThemeFontSizeOverride("font_size", size);
+		label.AddThemeColorOverride("font_color", color);
+		root.AddChild(label);
+		return label;
+	}
+}

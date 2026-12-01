@@ -23,6 +23,9 @@ public static class GameSettings
 	/// <summary>Último jogo escolhido no seletor; vazio até a primeira escolha.</summary>
 	public static string LastGameId = "";
 
+	/// <summary>Modo do duelo: "cpu" (Humano × CPU) ou "2p" (dois jogadores).</summary>
+	public static string DuelMode = "cpu";
+
 	public static bool ShowSensorPanel = true;
 	public static bool ShowSubtitles = true;
 	public static bool ReduceMotion = false;
@@ -89,6 +92,10 @@ public static class GameSettings
 
 		LastGameId = config
 			.GetValue("games", "last_game", LastGameId)
+			.AsString();
+
+		DuelMode = config
+			.GetValue("games", "duel_mode", DuelMode)
 			.AsString();
 
 		ShowSensorPanel = config
@@ -204,6 +211,7 @@ public static class GameSettings
 
 		SelectedInputMode = InputMode.Camera;
 		LastGameId = "";
+		DuelMode = "cpu";
 
 		ShowSensorPanel = true;
 		ShowSubtitles = true;
@@ -233,6 +241,7 @@ public static class GameSettings
 
 		config.SetValue("input", "mode", InputModeInfo.ToId(SelectedInputMode));
 		config.SetValue("games", "last_game", LastGameId ?? "");
+		config.SetValue("games", "duel_mode", DuelMode ?? "cpu");
 
 		config.SetValue("usability", "show_sensor_panel", ShowSensorPanel);
 		config.SetValue("usability", "show_subtitles", ShowSubtitles);

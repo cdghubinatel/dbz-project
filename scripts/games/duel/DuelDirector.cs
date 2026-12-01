@@ -1,0 +1,260 @@
+using Godot;
+using System;
+
+/// <summary>
+/// Dono do round do duelo: monta mundo, lutadores, HUD e fonte de pose, liga o
+/// fluxo puro (`DuelFlow`) às cenas e reage aos disparos estabilizados.
+/// </summary>
+public partial class DuelDirector : Node3D
+{
+	private const string GokuScene = "res://scenes/shared/characters/Goku.tscn";
+	private const string BuuScene = "res://scenes/shared/characters/KidBuu.tscn";
+	private const string WorldScene = "res://scenes/shared/world/World.tscn";
+	private const string ImpactScene = "res://scenes/shared/effects/ImpactBurst.tscn";
+	private const string MenuScene = "res://scenes/games/duel/DuelMenu.tscn";
+
+	private DuelFlow _flow;
+	private Duelist _goku;
+	private Duelist _buu;
+	private IDuelistInput _inputA;
+	private IDuelistInput _inputB;
+	private DuelHud _hud;
+	private DuelPoseSource _pose;
+	private KamehamehaBeam _beam;
+
+	private double _clock;
+	private double _phaseSince;
+	private int _hpA;
+	private int _hpB;
+	private bool _autoplay;
+
+	public override void _Ready()
+	{
+		GameSettings.EnsureLoaded();
+		_autoplay =
+			OS.GetEnvironment("DUEL_AUTOPLAY") == "1"
+			|| GameSettings.SelectedInputMode == InputMode.Keyboard;
+
+		BuildWorld();
+		BuildCamera();
+		BuildFighters();
+		BuildHud();
+		BuildInputs();
+
+		_beam = new KamehamehaBeam { Name = "KamehamehaBeam" };
+		AddChild(_beam);
+
+		_flow = new DuelFlow("goku", "buu");
+		_flow.StartRound(0.0);
+		_phaseSince = 0.0;
+		_hpA = _flow.HpA;
+		_hpB = _flow.HpB;
+
+		_hud.SetCenter("KAMEHAMEHA!");
+		GD.Print("Duel: round iniciado.");
+	}
+
+	public override void _Process(double delta)
+	{
+		_clock += delta;
+
+		DuelPhase before = _flow.Phase;
+		_flow.Tick(_clock);
+		HandlePhaseChange(before);
+
+		DuelPoseFrame frame = null;
+		_pose?.TryGetLatest(out frame);
+
+		_inputA.Update(frame, _clock);
+		_inputB.Update(frame, _clock);
+
+		_goku.SetCharge(_inputA.Charge);
+		_buu.SetCharge(_inputB.Charge);
+		_goku.SetOutOfFrame(_inputA.OutOfFrame);
+		_buu.SetOutOfFrame(_inputB.OutOfFrame);
+
+		if (_flow.Phase == DuelPhase.Fight)
+		{
+			ConsumeFire("goku", _goku, _buu, _inputA);
+			ConsumeFire("buu", _buu, _goku, _inputB);
+		}
+
+		SyncDamage();
+
+		_hud.Update(
+			_flow,
+			_inputA.Charge,
+			_inputB.Charge,
+			_inputA.OutOfFrame,
+			_inputB.OutOfFrame
+		);
+
+		if (_flow.Phase == DuelPhase.RoundResult && _clock - _phaseSince > 2.5)
+			_flow.Advance(_clock);
+		else if (_flow.Phase == DuelPhase.MatchResult && _clock - _phaseSince > 3.5)
+			GetTree().ChangeSceneToFile(MenuScene);
+	}
+
+	private void ConsumeFire(
+		string duelistId,
+		Duelist attacker,
+		Duelist defender,
+		IDuelistInput input
+	)
+	{
+		if (!input.TryConsumeFire(out float charge, out bool fizzle))
+			return;
+
+		if (fizzle)
+		{
+			_hud.SetCenter("FIZZLE!");
+			GD.Print("Duel: fizzle.");
+			return;
+		}
+
+		_flow.RegisterFire(new FireEvent(duelistId, charge, _clock, false));
+		attacker.Fire(charge, defender.GlobalPosition);
+		_beam.Fire(attacker.BeamOrigin.GlobalPosition, defender.GlobalPosition + Vector3.Up * 1.5f, charge);
+		GD.Print($"Duel: disparo de {duelistId} com carga {charge:0.00}.");
+	}
+
+	private void SyncDamage()
+	{
+		if (_flow.HpA != _hpA)
+		{
+			_hpA = _flow.HpA;
+			_goku.SetHp(_hpA);
+			SpawnImpact(_goku);
+			GD.Print($"Duel: dano em goku, HP {_hpA}.");
+		}
+
+		if (_flow.HpB != _hpB)
+		{
+			_hpB = _flow.HpB;
+			_buu.SetHp(_hpB);
+			SpawnImpact(_buu);
+			GD.Print($"Duel: dano em buu, HP {_hpB}.");
+		}
+	}
+
+	private void SpawnImpact(Duelist target)
+	{
+		PackedScene scene = GD.Load<PackedScene>(ImpactScene);
+		if (scene == null)
+			return;
+
+		Node3D impact = scene.Instantiate<Node3D>();
+		AddChild(impact);
+		impact.GlobalPosition = target.GlobalPosition + Vector3.Up * 1.4f;
+	}
+
+	private void HandlePhaseChange(DuelPhase before)
+	{
+		if (before == _flow.Phase)
+			return;
+
+		_phaseSince = _clock;
+
+		switch (_flow.Phase)
+		{
+			case DuelPhase.Fight:
+				_hud.SetCenter("LUTE!");
+				(_inputA as CpuDuelistInput)?.ResetForRound();
+				(_inputB as CpuDuelistInput)?.ResetForRound();
+				_goku.ResetForRound();
+				_buu.ResetForRound();
+				_hpA = _flow.HpA;
+				_hpB = _flow.HpB;
+				GD.Print($"Duel: round {_flow.RoundIndex} começou.");
+				break;
+
+			case DuelPhase.RoundResult:
+				_hud.SetCenter(_flow.LastRound == DuelRoundOutcome.Draw ? "EMPATE" : "K.O. — TEMPO");
+				GD.Print($"Duel: round terminou ({_flow.LastRound}).");
+				break;
+
+			case DuelPhase.MatchResult:
+				string winner = _flow.WinsA > _flow.WinsB ? "GOKU VENCE!" : "KID BUU VENCE!";
+				_hud.SetCenter(winner);
+				GD.Print($"Duel: resultado — {winner}");
+				break;
+		}
+	}
+
+	private void BuildWorld()
+	{
+		PackedScene world = GD.Load<PackedScene>(WorldScene);
+		if (world != null)
+			AddChild(world.Instantiate<Node3D>());
+	}
+
+	private void BuildCamera()
+	{
+		Camera3D camera = new()
+		{
+			Name = "DuelCamera",
+			Position = new Vector3(0.0f, 3.2f, 9.0f),
+		};
+
+		AddChild(camera);
+		camera.LookAt(new Vector3(0.0f, 1.6f, 0.0f));
+		camera.Current = true;
+	}
+
+	private void BuildFighters()
+	{
+		_goku = SpawnFighter("goku", GokuScene, new Vector3(-2.2f, 0.0f, 0.0f));
+		_buu = SpawnFighter("buu", BuuScene, new Vector3(2.2f, 0.0f, 0.0f));
+	}
+
+	private Duelist SpawnFighter(string id, string scenePath, Vector3 position)
+	{
+		Duelist duelist = new() { Name = id == "goku" ? "Goku" : "KidBuu", Position = position };
+		AddChild(duelist);
+
+		PackedScene scene = GD.Load<PackedScene>(scenePath);
+		Node3D model = scene.Instantiate<Node3D>();
+		duelist.AddChild(model);
+		duelist.Bind(id, model);
+
+		return duelist;
+	}
+
+	private void BuildHud()
+	{
+		_hud = new DuelHud { Name = "DuelHud" };
+		AddChild(_hud);
+	}
+
+	private void BuildInputs()
+	{
+		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
+
+		if (_autoplay)
+		{
+			_inputA = new CpuDuelistInput(11);
+			_inputB = new CpuDuelistInput(29);
+			GD.Print("Duel: autoplay (CPU contra CPU).");
+			return;
+		}
+
+		GameCatalogEntry entry = GameCatalog.Find("duel");
+		string slots = twoPlayers ? "left_right" : "single";
+		PoseServiceManager manager = new()
+		{
+			Name = "PoseServiceManager",
+			AutoStart = true,
+			AutoStop = true,
+			StartupDelaySeconds = 1.0f,
+			PoseServiceArgs = $"{GameCatalog.BuildPoseArgs(entry)} --duel-slots {slots}",
+		};
+
+		AddChild(manager);
+
+		_pose = new DuelPoseSource { Name = "DuelPoseSource" };
+		AddChild(_pose);
+
+		_inputA = new PoseDuelistInput(twoPlayers ? "left" : "center");
+		_inputB = twoPlayers ? new PoseDuelistInput("right") : new CpuDuelistInput(29);
+	}
+}

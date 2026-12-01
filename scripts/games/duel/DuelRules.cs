@@ -53,7 +53,8 @@ public static class DuelRules
 	}
 
 	public static bool MatchIsOver(int winsA, int winsB) =>
-		winsA >= WinsToTakeMatch || winsB >= WinsToTakeMatch;
+		(winsA >= WinsToTakeMatch || winsB >= WinsToTakeMatch)
+		&& !(winsA == WinsToTakeMatch && winsB == WinsToTakeMatch);
 
 	public static bool NeedsSuddenDeath(int winsA, int winsB) =>
 		winsA == WinsToTakeMatch && winsB == WinsToTakeMatch;
