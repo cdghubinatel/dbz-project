@@ -1,0 +1,119 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+/// <summary>
+/// Entrada do seletor de jogos. Cada jogo tem uma cena de entrada e um
+/// arquivo de configuração do serviço de pose.
+/// </summary>
+public sealed record GameCatalogEntry(
+    string Id,
+    string Title,
+    string Description,
+    string ScenePath,
+    bool Enabled,
+    string PoseConfigPath
+);
+
+/// <summary>
+/// Catálogo de jogos do projeto DBZ. A parte de resolução e validação é pura
+/// para poder ser testada sem o Godot; os overloads sem parâmetros usam o
+/// sistema de arquivos do Godot e são a interface da UI.
+/// </summary>
+public static class GameCatalog
+{
+    public static IReadOnlyList<GameCatalogEntry> All { get; } = new[]
+    {
+        new GameCatalogEntry(
+            "genki-dama",
+            "GENKI DAMA",
+            "Reúna o ki da Terra e detenha o Kid Buu",
+            "res://scenes/games/genki-dama/MainMenu.tscn",
+            true,
+            "res://config/pose/genki_dama.json"
+        ),
+    };
+
+    public static GameCatalogEntry Find(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            return null;
+
+        return All.FirstOrDefault(entry => entry.Id == id);
+    }
+
+    public static GameCatalogEntry ResolveLast(string lastGameId) =>
+        ResolveLast(lastGameId, All);
+
+    public static GameCatalogEntry ResolveLast(string lastGameId, IEnumerable<GameCatalogEntry> entries)
+    {
+        var all = entries?.ToList() ?? new List<GameCatalogEntry>();
+        var enabled = all.Where(entry => entry.Enabled).ToList();
+
+        if (!string.IsNullOrWhiteSpace(lastGameId))
+        {
+            var match = enabled.FirstOrDefault(entry => entry.Id == lastGameId);
+            if (match != null)
+                return match;
+        }
+
+        return enabled.FirstOrDefault();
+    }
+
+    public static IReadOnlyList<string> Validate() =>
+        Validate(All, FileAccess.FileExists);
+
+    public static IReadOnlyList<string> Validate(
+        IEnumerable<GameCatalogEntry> entries,
+        Func<string, bool> sceneExists
+    )
+    {
+        var all = entries?.ToList() ?? new List<GameCatalogEntry>();
+        var problems = new List<string>();
+
+        foreach (var group in all.GroupBy(entry => entry.Id).Where(group => group.Count() > 1))
+            problems.Add($"Id de jogo duplicado: {group.Key}");
+
+        foreach (var entry in all)
+        {
+            if (string.IsNullOrWhiteSpace(entry.ScenePath) || sceneExists == null || !sceneExists(entry.ScenePath))
+                problems.Add($"Cena do jogo '{entry.Id}' não existe: {entry.ScenePath}");
+        }
+
+        if (!all.Any(entry => entry.Enabled))
+            problems.Add("Nenhum jogo habilitado no catálogo.");
+
+        return problems;
+    }
+
+    public static string BuildPoseArgs(GameCatalogEntry entry)
+    {
+        if (entry == null)
+            return "--detector pose --camera-index 0 --pose-mode lightweight";
+
+        string configPath = ProjectSettings.GlobalizePath(entry.PoseConfigPath ?? string.Empty);
+
+        return BuildPoseArgs(
+            entry with { PoseConfigPath = configPath },
+            FileAccess.FileExists
+        );
+    }
+
+    public static string BuildPoseArgs(GameCatalogEntry entry, Func<string, bool> configExists)
+    {
+        string args = "--detector pose --camera-index 0 --pose-mode lightweight";
+
+        if (
+            entry != null
+            && !string.IsNullOrWhiteSpace(entry.PoseConfigPath)
+            && configExists != null
+            && configExists(entry.PoseConfigPath)
+        )
+        {
+            args += $" --config \"{entry.PoseConfigPath}\"";
+        }
+
+        return args;
+    }
+}
