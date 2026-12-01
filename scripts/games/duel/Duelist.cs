@@ -23,6 +23,7 @@ public partial class Duelist : Node3D
 	private MeshInstance3D _chargeOrb;
 	private bool _charging;
 	private double _firePoseUntil;
+	private float _targetHeight = 3.2f;
 
 	/// <summary>
 	/// Calcula a caixa dos meshes do modelo e encosta os pés no chão do nó,
@@ -47,22 +48,37 @@ public partial class Duelist : Node3D
 		AlignNameTag();
 
 		Aabb aligned = ComputeBounds();
+
 		GD.Print(
 			$"Duel: {Id} altura={aligned.Size.Y:0.00} peito={ChestHeight:0.00} base={aligned.Position.Y:0.00}."
 		);
 	}
 
 	/// <summary>Escala o modelo para uma altura comum e reencosta no chão.</summary>
-	public void NormalizeHeight(float targetHeight)
+	/// <summary>
+	/// Aplica escala e deslocamento medidos do modelo (o AABB de mesh com skin
+	/// não é confiável no primeiro frame).
+	/// </summary>
+	public void Configure(float scale, float groundOffset, float height = 3.2f)
 	{
-		if (Model == null)
-			return;
+		Scale = Vector3.One * scale;
 
+		if (Model != null)
+			Model.Position += new Vector3(0.0f, groundOffset, 0.0f);
+
+		Height = height;
+		ChestHeight = height * 0.62f;
+		BeamOrigin.Position = new Vector3(0.0f, ChestHeight, 0.0f);
+		AlignNameTag();
+	}
+
+	private void ApplyNormalization()
+	{
 		Aabb bounds = ComputeBounds();
 		float height = bounds.Size.Y;
 
 		if (height > 0.01f)
-			Scale *= targetHeight / height;
+			Scale *= _targetHeight / height;
 
 		AlignToGround();
 	}

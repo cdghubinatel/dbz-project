@@ -113,6 +113,10 @@ public partial class KidBuuController : Node3D
 	private float _jumpEndYaw;
 	private bool _jumping;
 
+	private bool _duelPoseActive;
+	private bool _duelPoseWasActive;
+	private float _duelCharge;
+	private bool _duelFiring;
 	private int _spine2Bone = -1;
 	private int _neckBone = -1;
 	private int _headBone = -1;
@@ -225,6 +229,18 @@ public partial class KidBuuController : Node3D
 			return;
 
 		UpdateOverlays((float)delta);
+
+		if (_duelPoseActive)
+			ApplyDuelPose();
+		else if (_duelPoseWasActive)
+		{
+			_duelPoseWasActive = false;
+			_duelCharge = 0.0f;
+			_duelFiring = false;
+			ApplyDuelPose();
+		}
+
+		_duelPoseWasActive = _duelPoseActive;
 
 		if (_jumping)
 		{
@@ -363,12 +379,19 @@ public partial class KidBuuController : Node3D
 	/// </summary>
 	public void SetDuelPose(float charge, bool firing)
 	{
+		_duelCharge = Mathf.Clamp(charge, 0.0f, 1.0f);
+		_duelFiring = firing;
+		_duelPoseActive = firing || _duelCharge > 0.01f;
+	}
+
+	private void ApplyDuelPose()
+	{
 		if (_skeleton == null)
 			return;
 
-		float t = Mathf.Clamp(charge, 0.0f, 1.0f);
+		float t = _duelCharge;
 
-		if (firing)
+		if (_duelFiring)
 		{
 			float arm = -Mathf.DegToRad(82.0f);
 			ComposeBone(_leftArmBone, arm, 0.0f);

@@ -4,3 +4,7 @@
 
 [node name="Duel" type="Node3D"]
 script = ExtResource("1_director")
+
+[node name="DuelCamera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.99, -0.138, 0, 0.138, 0.99, 0, 3.1, 8.6)
+current = true

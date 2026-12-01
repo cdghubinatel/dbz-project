@@ -14,6 +14,7 @@ public partial class DuelHud : CanvasLayer
 	private Label _hint;
 	private Label _assistA;
 	private Label _assistB;
+	private PosePreview _preview;
 
 	public override void _Ready()
 	{
@@ -66,6 +67,26 @@ public partial class DuelHud : CanvasLayer
 
 		_assistA = BuildAssist(root, false);
 		_assistB = BuildAssist(root, true);
+
+		_preview = new PosePreview
+		{
+			Name = "PosePreview",
+			AnchorLeft = 1.0f,
+			AnchorRight = 1.0f,
+			AnchorTop = 1.0f,
+			AnchorBottom = 1.0f,
+			OffsetLeft = -296.0f,
+			OffsetRight = -24.0f,
+			OffsetTop = -196.0f,
+			OffsetBottom = -64.0f,
+		};
+
+		root.AddChild(_preview);
+	}
+
+	public void UpdatePreview(DuelPoseFrame frame, bool twoPlayers)
+	{
+		_preview?.SetFrame(frame, twoPlayers);
 	}
 
 	private Label BuildAssist(Control root, bool right)

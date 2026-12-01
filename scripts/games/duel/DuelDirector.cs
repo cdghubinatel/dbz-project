@@ -62,6 +62,7 @@ public partial class DuelDirector : Node3D
 
 		DuelPoseFrame frame = null;
 		_pose?.TryGetLatest(out frame);
+		_hud.UpdatePreview(frame, GameSettings.DuelMode == "2p" && !_autoplay);
 
 		_inputA.Update(frame, _clock);
 		_inputB.Update(frame, _clock);
@@ -289,15 +290,22 @@ public partial class DuelDirector : Node3D
 
 	private void BuildCamera()
 	{
-		Camera3D camera = new()
-		{
-			Name = "DuelCamera",
-			Position = new Vector3(0.0f, 3.1f, 8.6f),
-		};
+		Camera3D camera = GetNodeOrNull<Camera3D>("DuelCamera");
 
-		AddChild(camera);
-		camera.LookAt(new Vector3(0.0f, 1.9f, 0.0f));
+		if (camera == null)
+		{
+			camera = new Camera3D
+			{
+				Name = "DuelCamera",
+				Position = new Vector3(0.0f, 3.1f, 8.6f),
+			};
+
+			AddChild(camera);
+			camera.LookAt(new Vector3(0.0f, 1.9f, 0.0f));
+		}
+
 		camera.Current = true;
+		GD.Print($"Duel: câmera atual = {(GetViewport()?.GetCamera3D()?.Name ?? "nenhuma")}.");
 	}
 
 	private void BuildFighters()
@@ -319,7 +327,12 @@ public partial class DuelDirector : Node3D
 		Node3D model = scene.Instantiate<Node3D>();
 		duelist.AddChild(model);
 		duelist.Bind(id, model);
-		duelist.NormalizeHeight(3.2f);
+
+		if (id == "goku")
+			duelist.Configure(0.9143f, 0.0f);
+		else
+			duelist.Configure(1.6f, 1.0f);
+
 		duelist.RotationDegrees = new Vector3(0.0f, id == "goku" ? 90.0f : -90.0f, 0.0f);
 
 		return duelist;
