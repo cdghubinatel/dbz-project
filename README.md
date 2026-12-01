@@ -442,7 +442,7 @@ O arquivo JSON é uma lista de frames:
 dotnet test "Genki Dama.sln" --nologo
 ```
 
-A suíte roda sem o Godot e cobre as regras puras: gate de participação e acúmulo de energia (`EnergyGate`), dificuldade adaptativa (`AdaptiveGate`), (de)serialização e ordenação dos high scores (`HighScoreCodec`), conversão dos modos de entrada, token/URL do modo rede, faixa de portas de fallback (`NetworkPorts`) e leitura das mensagens TCP (`NetworkMessage`). Jogo e testes compilam para `net8.0`; com `RollForward` a suíte roda também em runtimes mais novos.
+A suíte roda sem o Godot e cobre as regras puras: gate de participação e acúmulo de energia (`EnergyGate`), dificuldade adaptativa (`AdaptiveGate`), (de)serialização e ordenação dos high scores (`HighScoreCodec`), conversão dos modos de entrada, token/URL do modo rede, faixa de portas de fallback (`NetworkPorts`), mensagens TCP (`NetworkMessage`), validação/host/origem/token do HTTP (`NetworkHttpPolicy`), corpo do `/api/raise` (`NetworkRaiseRequest`) e rate limit por IP (`NetworkRateLimiter`). Jogo e testes compilam para `net8.0`; com `RollForward` a suíte roda também em runtimes mais novos.
 
 ### Teste de fumaça
 

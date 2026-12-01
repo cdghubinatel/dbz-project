@@ -57,8 +57,7 @@ public partial class NetworkPoseServer : Node
 
 	private readonly object _sync = new();
 	private readonly Dictionary<string, ClientEntry> _clients = new();
-	private readonly object _rateSync = new();
-	private readonly Dictionary<string, RateBucket> _rateBuckets = new();
+	private NetworkRateLimiter _rateLimiter = new(12);
 	private int _totalRaised;
 	private int _activeHttpRequests;
 	private int _tcpClientCount;
@@ -369,6 +368,7 @@ public partial class NetworkPoseServer : Node
 
 		_started = true;
 		_cancellation = new CancellationTokenSource();
+		_rateLimiter = new NetworkRateLimiter(MaxRequestsPerSecondPerIp);
 
 		bool httpOk = StartHttpServer();
 		bool tcpOk = StartTcpServer();
@@ -585,7 +585,10 @@ public partial class NetworkPoseServer : Node
 		{
 			ApplySecurityHeaders(response);
 
-			if (!IsRequestHostValid(request) || !IsOriginValid(request))
+			if (!NetworkHttpPolicy.IsHostAllowed(request.UserHostName) ||
+				!NetworkHttpPolicy.IsOriginAllowed(
+					request.Headers["Origin"],
+					request.Url?.Port ?? DefaultHttpPort))
 			{
 				Respond(response, 403);
 				return;
@@ -603,7 +606,7 @@ public partial class NetworkPoseServer : Node
 				}
 
 				string totalRemoteIp = GetRemoteIp(request);
-				if (!IsLoopback(totalRemoteIp) &&
+				if (!NetworkHttpPolicy.IsLoopback(totalRemoteIp) &&
 					!NetworkSession.IsTokenValid(request.Headers["X-Genki-Token"]))
 				{
 					Respond(response, 403);
@@ -659,7 +662,7 @@ public partial class NetworkPoseServer : Node
 	)
 	{
 		string contentType = request.ContentType ?? string.Empty;
-		if (!contentType.StartsWith("application/json", StringComparison.OrdinalIgnoreCase))
+		if (!NetworkHttpPolicy.IsJsonContentType(contentType))
 		{
 			Respond(response, 415);
 			return;
@@ -672,7 +675,7 @@ public partial class NetworkPoseServer : Node
 		}
 
 		// O token vem no QR Code. Loopback fica liberado para testes no próprio PC.
-		bool loopback = IsLoopback(remoteIp);
+		bool loopback = NetworkHttpPolicy.IsLoopback(remoteIp);
 		if (!loopback && !NetworkSession.IsTokenValid(request.Headers["X-Genki-Token"]))
 		{
 			Respond(response, 403);
@@ -684,45 +687,15 @@ public partial class NetworkPoseServer : Node
 
 		try
 		{
-			string body = ReadBodyLimited(request.InputStream, MaxBodyBytes);
-			using var doc = JsonDocument.Parse(body);
-			var root = doc.RootElement;
+			string body = NetworkHttpPolicy.ReadBodyLimited(request.InputStream, MaxBodyBytes);
 
-			if (root.ValueKind != JsonValueKind.Object)
-			{
-				Respond(response, 400);
-				return;
-			}
-
-			string rawId = null;
-			if (root.TryGetProperty("client_id", out var cid) && cid.ValueKind == JsonValueKind.String)
-				rawId = cid.GetString();
-
-			if (!IsValidClientId(rawId))
+			if (!NetworkRaiseRequest.TryParse(body, out string rawId, out raised))
 			{
 				Respond(response, 400);
 				return;
 			}
 
 			clientId = $"web:{remoteIp}:{rawId}";
-
-			raised = 0;
-			if (root.TryGetProperty("raised", out var r))
-			{
-				if (r.ValueKind != JsonValueKind.Number ||
-					!r.TryGetInt32(out raised) ||
-					raised < 0 ||
-					raised > 1)
-				{
-					Respond(response, 400);
-					return;
-				}
-			}
-		}
-		catch (JsonException)
-		{
-			Respond(response, 400);
-			return;
 		}
 		catch (InvalidDataException)
 		{
@@ -830,33 +803,7 @@ public partial class NetworkPoseServer : Node
 
 	private bool AllowRequest(string remoteIp)
 	{
-		DateTime now = DateTime.UtcNow;
-
-		lock (_rateSync)
-		{
-			if (!_rateBuckets.TryGetValue(remoteIp, out RateBucket bucket) ||
-				(now - bucket.WindowStart).TotalSeconds >= 1.0)
-			{
-				bucket = new RateBucket { WindowStart = now, Count = 0 };
-				_rateBuckets[remoteIp] = bucket;
-			}
-
-			bucket.Count++;
-
-			if (_rateBuckets.Count > 512)
-			{
-				DateTime cutoff = now.AddSeconds(-5);
-				foreach (string key in _rateBuckets
-					.Where(kvp => kvp.Value.WindowStart < cutoff)
-					.Select(kvp => kvp.Key)
-					.ToList())
-				{
-					_rateBuckets.Remove(key);
-				}
-			}
-
-			return bucket.Count <= Math.Max(1, MaxRequestsPerSecondPerIp);
-		}
+		return _rateLimiter.TryAcquire(remoteIp, DateTime.UtcNow);
 	}
 
 	// Deve ser chamado com _sync adquirido.
@@ -870,82 +817,6 @@ public partial class NetworkPoseServer : Node
 		}
 
 		return count;
-	}
-
-	private static bool IsValidClientId(string value)
-	{
-		if (string.IsNullOrWhiteSpace(value) || value.Length < 6 || value.Length > 64)
-			return false;
-
-		foreach (char c in value)
-		{
-			if (!char.IsLetterOrDigit(c) && c != '_' && c != '-')
-				return false;
-		}
-
-		return true;
-	}
-
-	private static bool IsLoopback(string address)
-	{
-		return IPAddress.TryParse(address, out IPAddress parsed) &&
-			   IPAddress.IsLoopback(parsed);
-	}
-
-	private static bool IsRequestHostValid(HttpListenerRequest request)
-	{
-		string host = request.UserHostName;
-		if (string.IsNullOrWhiteSpace(host))
-			return false;
-
-		string hostOnly = host;
-
-		if (hostOnly.StartsWith("[", StringComparison.Ordinal))
-		{
-			int end = hostOnly.IndexOf(']');
-			if (end > 0)
-				hostOnly = hostOnly.Substring(1, end - 1);
-		}
-		else
-		{
-			int colon = hostOnly.IndexOf(':');
-			if (colon >= 0)
-				hostOnly = hostOnly.Substring(0, colon);
-		}
-
-		return NetworkAddress.IsLocalAddress(hostOnly);
-	}
-
-	private static bool IsOriginValid(HttpListenerRequest request)
-	{
-		string origin = request.Headers["Origin"];
-		if (string.IsNullOrEmpty(origin))
-			return true;
-
-		if (!Uri.TryCreate(origin, UriKind.Absolute, out Uri uri))
-			return false;
-
-		int expectedPort = request.Url?.Port ?? DefaultHttpPort;
-		return uri.Port == expectedPort && NetworkAddress.IsLocalAddress(uri.Host);
-	}
-
-	private static string ReadBodyLimited(Stream input, int maxBytes)
-	{
-		var buffer = new byte[1024];
-		using var output = new MemoryStream();
-		int total = 0;
-		int read;
-
-		while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
-		{
-			total += read;
-			if (total > maxBytes)
-				throw new InvalidDataException("corpo da requisição muito grande");
-
-			output.Write(buffer, 0, read);
-		}
-
-		return Encoding.UTF8.GetString(output.ToArray());
 	}
 
 	// ------------------------------------------------------------------
@@ -1162,11 +1033,5 @@ public partial class NetworkPoseServer : Node
 		public int Raised;
 		public DateTime LastSeen;
 		public bool IsTcp;
-	}
-
-	private class RateBucket
-	{
-		public DateTime WindowStart;
-		public int Count;
 	}
 }
