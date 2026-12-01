@@ -1,7 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 
 /// <summary>
@@ -63,7 +62,7 @@ public static class GameCatalog
     }
 
     public static IReadOnlyList<string> Validate() =>
-        Validate(All, Godot.FileAccess.FileExists);
+        Validate(All, FileAccess.FileExists);
 
     public static IReadOnlyList<string> Validate(
         IEnumerable<GameCatalogEntry> entries,
@@ -97,42 +96,55 @@ public static class GameCatalog
 
         return BuildPoseArgs(
             entry with { PoseConfigPath = configPath },
-            File.Exists
+            System.IO.File.Exists
         );
     }
 
     /// <summary>
     /// Copia o padrão do jogo de <c>res://</c> para <c>user://</c> na primeira
     /// execução e devolve um caminho real de disco. O serviço Python roda fora
-    /// do Godot e não consegue ler arquivos dentro do PCK exportado.
+    /// do Godot e não consegue ler arquivos dentro do PCK exportado, por isso a
+    /// cópia é lida pelo <c>FileAccess</c> do Godot e gravada em <c>user://</c>.
     /// </summary>
     public static string EnsurePoseConfig(GameCatalogEntry entry)
     {
         if (entry == null || string.IsNullOrWhiteSpace(entry.PoseConfigPath))
             return string.Empty;
 
-        string source = ProjectSettings.GlobalizePath(entry.PoseConfigPath);
-        string target = ProjectSettings.GlobalizePath($"user://pose/{entry.Id}.json");
+        const string targetDirectory = "user://pose";
+        string targetResource = $"{targetDirectory}/{entry.Id}.json";
+        string targetAbsolute = ProjectSettings.GlobalizePath(targetResource);
 
         try
         {
-            string directory = Path.GetDirectoryName(target);
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
+            DirAccess.MakeDirRecursiveAbsolute(targetDirectory);
 
-            if (!File.Exists(target) && File.Exists(source))
-                File.Copy(source, target, overwrite: false);
+            if (
+                !Godot.FileAccess.FileExists(targetResource)
+                && Godot.FileAccess.FileExists(entry.PoseConfigPath)
+            )
+            {
+                string json = Godot.FileAccess.GetFileAsString(entry.PoseConfigPath);
 
-            if (File.Exists(target))
-                return target;
+                if (!string.IsNullOrWhiteSpace(json))
+                {
+                    using var file = Godot.FileAccess.Open(
+                        targetResource,
+                        Godot.FileAccess.ModeFlags.Write
+                    );
 
-            return File.Exists(source) ? source : string.Empty;
+                    file?.StoreString(json);
+                }
+            }
         }
         catch (Exception error)
         {
             GD.PushWarning($"GameCatalog: falha ao preparar configuração de pose: {error.Message}");
-            return File.Exists(source) ? source : string.Empty;
         }
+
+        // Só devolve um caminho que o processo Python consegue abrir. Se a
+        // cópia falhou, omite --config e o serviço usa o padrão global.
+        return System.IO.File.Exists(targetAbsolute) ? targetAbsolute : string.Empty;
     }
 
     public static string BuildPoseArgs(GameCatalogEntry entry, Func<string, bool> configExists)

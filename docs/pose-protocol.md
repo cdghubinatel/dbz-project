@@ -296,7 +296,7 @@ Depois abra a cena de câmera no Godot:
 
 ```bash
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" \
-  --path . scenes/game/MainCamera.tscn
+  --path . scenes/games/genki-dama/MainCamera.tscn
 ```
 
 Para simular variação de participação, use

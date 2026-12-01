@@ -16,7 +16,8 @@ echo "== Seletor de jogos headless =="
   --quit-after 300 \
   2>&1 | tee "$LOG"
 
-grep -q "GameSelect:" "$LOG"
+grep -q "GameSelect: 1 jogo" "$LOG"
+grep -q -- "--config" "$LOG"
 
 if grep -qE "^(ERROR|SCRIPT ERROR)" "$LOG"; then
   echo "Shell smoke falhou: erros de script no log." >&2

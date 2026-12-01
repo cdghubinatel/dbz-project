@@ -34,6 +34,9 @@ public partial class GameSelect : Control
 
 		_initial = GameCatalog.ResolveLast(GameSettings.LastGameId);
 
+		if (_initial != null)
+			GD.Print($"GameSelect: pose args = {GameCatalog.BuildPoseArgs(_initial)}");
+
 		BuildInterface();
 		CallDeferred(MethodName.FocusInitial);
 	}

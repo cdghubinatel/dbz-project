@@ -174,6 +174,20 @@ public partial class Main : Node3D
 			RandomEvents.EnergyVignette = GetNodeOrNull<EnergyVignette>("../EnergyVignette");
 		}
 
+		// Serviço de pose configurado por jogo: o menu usa o preview e encerra o
+		// processo ao abrir a batalha; aqui a cena do jogo assume o serviço com o
+		// mesmo --config, para a ROI calibrada valer durante a partida.
+		if (GameSettings.SelectedInputMode == InputMode.Camera ||
+			GameSettings.SelectedInputMode == InputMode.CameraKeyboard)
+		{
+			PoseServiceManager poseManager = GetNodeOrNull<PoseServiceManager>("PoseServiceManager");
+			if (poseManager != null)
+			{
+				poseManager.PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find("genki-dama"));
+				GD.Print($"Main: args do serviço de pose = {poseManager.PoseServiceArgs}");
+			}
+		}
+
 		// Inicializar servidor de rede para coop multi-dispositivo (apenas no modo rede)
 		if (GameSettings.SelectedInputMode == InputMode.Network)
 		{
