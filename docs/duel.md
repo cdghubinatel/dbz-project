@@ -1,0 +1,79 @@
+# Duelo Kamehameha
+
+Jogo 1x1 do projeto DBZ. Você carrega o ki e dispara contra o Kid Buu — ou
+desafia outra pessoa no mesmo enquadramento.
+
+## Modos
+
+| Modo | Entrada | Como funciona |
+| --- | --- | --- |
+| **Humano × CPU** | Um jogador (`slot: center`) | Você controla Goku; o Kid Buu carrega e dispara por IA. |
+| **2 jogadores** | Dois jogadores (`slot: left/right`) | Goku à esquerda, Kid Buu à direita. Cada um no seu lado do quadro. |
+
+O modo fica salvo em `user://settings.cfg` (`[games] duel_mode`).
+
+## Gestos
+
+- **Carga:** mãos juntas na altura do quadril, braços dobrados.
+- **Disparo:** braços estendidos à frente, mãos separadas, na altura do peito.
+
+A carga sobe enquanto você mantém a pose (2 s para 100%) e decai ao soltar. O
+serviço publica `slot`, `gesture`, `charge` e `fire_seq`; o Godot só reage à
+mudança de `fire_seq`, comparando por `(id, fire_seq)`.
+
+Disparo com menos de **25%** de carga vira **fizzle**: nenhum dano e 1 s de
+recuperação. A HUD mostra "FIZZLE!".
+
+## Regras
+
+- HP 100 por lutador.
+- Dano: `10 + 40 × carga` (20 a 50 com a carga mínima).
+- Cooldown de 0,6 s entre disparos.
+- Se os dois dispararem dentro de 0,2 s, é confronto: quem tem mais carga causa
+  `round((maior − menor) × 40)` de dano; empate não causa dano.
+- Round de 45 s; sem K.O., vence quem tiver mais HP. Empate conta para os dois.
+- Melhor de 3, encerrando em 2 vitórias. Um 2–2 vai para **morte súbita**: o
+  primeiro dano vence.
+- Jogador fora do quadro continua vulnerável, não carrega e não dispara.
+
+## Calibração da câmera
+
+O duelo usa `config/pose/duel.json`, copiado para `user://pose/duel.json` na
+primeira execução. Calibre a ROI enquadrando as duas pessoas (modo 2P) ou o
+jogador (CPU). A divisão esquerda/direita usa o **centro da ROI**, com zona
+morta de 3% para o lado não trocar quando alguém fica no meio.
+
+O duelo sobe o serviço com:
+
+```bash
+--duel-slots single     # Humano × CPU
+--duel-slots left_right # 2 jogadores
+```
+
+## Replay e autoplay
+
+Sem câmera, o serviço em replay exercita o caminho completo:
+
+```bash
+PYTHONPATH=tools python3 tools/run_pose_service.py \
+  --source none --detector replay --replay replays/kamehameha_duel.json \
+  --duel-slots left_right --fps 30 --duration 10 --dry-run --no-control
+```
+
+Para validar a cena do duelo sem câmera (CPU contra CPU):
+
+```bash
+DUEL_AUTOPLAY=1 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" \
+  --headless --path . scenes/games/duel/Duel.tscn --quit-after 6000
+```
+
+O script `tests/duel_smoke_test.sh` faz exatamente isso e verifica round, dano e
+resultado.
+
+## Evoluções documentadas
+
+**Clássico:** gesto de defesa (braços cruzados) e confronto de feixes com
+animação de disputa.
+
+**Completo:** esquiva por inclinação, atordoamento, power-ups (Kaio-ken) e modo
+torneio com ranking local.

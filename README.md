@@ -17,6 +17,13 @@ dotnet build "DBZ Project.sln"
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" --path .
 ```
 
+## Jogos
+
+| Jogo | Descrição |
+| --- | --- |
+| **Genki Dama** | Reúna o ki da plateia e detenha o Kid Buu. |
+| **Duelo Kamehameha** | 1x1 por gesto: carregue e dispare. Humano × CPU ou 2 jogadores. Guia em `docs/duel.md`. |
+
 ## Seletor de jogos
 
 A cena inicial é `scenes/shell/GameSelect.tscn`. Ela lê o `GameCatalog`
@@ -481,6 +488,12 @@ GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
   ./tests/shell_smoke_test.sh
 ```
 
+Para validar o duelo em autoplay (CPU contra CPU, sem câmera):
+
+```bash
+  ./tests/duel_smoke_test.sh
+```
+
 ```bash
 GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
   ./tests/smoke_test.sh
@@ -626,6 +639,7 @@ scenes/
   shell/         GameSelect.tscn (seletor de jogos, cena inicial)
   games/
     genki-dama/  Main.tscn, MainReplay.tscn, MainCamera.tscn, MainMenu.tscn e GameUI.tscn
+    duel/        Duel.tscn e DuelMenu.tscn
   shared/
     characters/  Goku.tscn e KidBuu.tscn
     effects/     GenkiDama.tscn e ImpactBurst.tscn
@@ -633,6 +647,7 @@ scenes/
 scripts/
   games/
     genki_dama/  Diretor, câmera, energia, fases, menu e HUD do Genki Dama
+    duel/        Regras, fluxo, duelistas, controladores, HUD e feixe do duelo
   shared/
     audio/       Música, voz base, vozes de Goku/Buu e ônibus de áudio
     characters/  Controladores de Goku e Kid Buu
