@@ -90,6 +90,21 @@ class GestureStateTests(unittest.TestCase):
         state.update(False, False, 0.3)
         self.assertEqual(state.gesture, "idle")
 
+    def test_fire_packet_publishes_used_charge(self) -> None:
+        state = make_state()
+        state.charge = 0.7
+
+        for _ in range(3):
+            state.update(False, True, 0.05)
+
+        payload = state.to_payload()
+
+        self.assertEqual(payload["fire_seq"], 1)
+        self.assertAlmostEqual(payload["charge"], 0.7)
+
+        state.update(False, False, 0.1)
+        self.assertAlmostEqual(state.to_payload()["charge"], 0.7)
+
     def test_payload_shape(self) -> None:
         state = make_state()
         state.charge = 0.42

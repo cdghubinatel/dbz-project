@@ -32,7 +32,7 @@ apenas o estado estabilizado descrito aqui.
 
 | Campo | Tipo | Descrição |
 |---|---|---|
-| `v` | int | Versão do protocolo. Atualmente `1`. |
+| `v` | int | Versão do protocolo. Atualmente `2`. |
 | `seq` | int | Sequência crescente; usada para diagnóstico e para detectar reinício. |
 | `status` | string | `ok`, `warming_up`, `stale` ou `offline`. |
 | `detected` | int | Pessoas elegíveis na área de participação. |
@@ -317,7 +317,7 @@ GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
   ./tests/pose_service_e2e_test.sh
 ```
 
-O primeiro roda sintaxe, 60 testes unitários e o CLI. O segundo sobe o serviço
+O primeiro roda sintaxe, 88 testes unitários e o CLI. O segundo sobe o serviço
 de replay e a cena `MainCamera.tscn` em headless e verifica o gate, as fases e
 a tela de resultado.
 

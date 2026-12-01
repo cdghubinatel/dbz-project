@@ -345,5 +345,69 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("uptime_seconds", info)
 
 
+class DuelServiceIntegrationTests(unittest.TestCase):
+    def _service(self, replay, **config_overrides):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / "duel.json"
+        path.write_text(json.dumps(replay), encoding="utf-8")
+
+        options = {
+            "source": "none",
+            "detector": "replay",
+            "replay_path": str(path),
+            "replay_loop": False,
+            "warmup_frames": 0,
+            "track_min_hits": 1,
+            "raised_on_frames": 1,
+            "raised_off_frames": 1,
+            "quiet": True,
+            "duel_slots": "single",
+            "duel_gesture_on_frames": 1,
+            "duel_gesture_off_frames": 1,
+            "duel_charge_seconds": 1.0,
+            "duel_min_charge": 0.0,
+        }
+        options.update(config_overrides)
+        config = ServiceConfig(**options).sanitize()
+
+        service = PoseService(
+            config,
+            NullSource(),
+            ReplayDetector(config),
+            RecordingSender(),
+        )
+        return service
+
+    def test_duel_config_reaches_the_real_tracker(self) -> None:
+        replay = [
+            {"time": 0.0, "detected": 1, "raised": 0, "people": [{"hands_together": True}]},
+            {"time": 5.0, "detected": 1, "raised": 0, "people": [{"hands_together": True}]},
+        ]
+        service = self._service(replay)
+
+        service.process(0.0)
+        frame = service.process(0.4)
+
+        person = frame.payload()["people"][0]
+        self.assertEqual(person["slot"], "center")
+        self.assertEqual(person["gesture"], "charging")
+        self.assertGreater(person["charge"], 0.0)
+        self.assertIn("fire_seq", person)
+
+    def test_tracker_uses_real_dt(self) -> None:
+        replay = [
+            {"time": 0.0, "detected": 1, "raised": 0, "people": [{"hands_together": True}]},
+            {"time": 5.0, "detected": 1, "raised": 0, "people": [{"hands_together": True}]},
+        ]
+        service = self._service(replay)
+
+        service.process(0.0)
+        frame = service.process(0.5)
+
+        person = frame.payload()["people"][0]
+        self.assertAlmostEqual(person["charge"], 0.5, places=2)
+
+
 if __name__ == "__main__":
     unittest.main()

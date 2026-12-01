@@ -149,7 +149,7 @@ class Tracker:
             "fire_hold_seconds": max(0.0, float(duel_fire_hold_seconds)),
             "min_charge": max(0.0, min(1.0, float(duel_min_charge))),
         }
-        self._slot_assigner = SlotAssigner(self.duel_slots)
+        self._slot_assigner = SlotAssigner(self.duel_slots, roi=self.roi)
 
         self._tracks: list[_Track] = []
         self._next_id = 1
@@ -157,9 +157,11 @@ class Tracker:
     def reset(self) -> None:
         self._tracks.clear()
         self._next_id = 1
+        self._slot_assigner.reset()
 
     def set_roi(self, roi: Sequence[float]) -> None:
         self.roi = tuple(float(value) for value in roi)  # type: ignore[assignment]
+        self._slot_assigner.set_roi(self.roi)
 
     def update(self, detections: Sequence[Detection], dt: float = 1.0 / 12.0) -> Snapshot:
         eligible = [detection for detection in detections if self._eligible(detection)]
@@ -184,6 +186,8 @@ class Tracker:
         for track in self._tracks:
             if track.id not in matched_ids:
                 track.misses += 1
+                if track.gesture is not None:
+                    track.gesture.update(False, False, dt)
 
         for detection in unmatched:
             self._tracks.append(
@@ -207,7 +211,12 @@ class Tracker:
         active = [track for track in self._tracks if track.hits >= self.min_hits]
         active.sort(key=lambda track: track.id)
 
-        slots = self._slot_assigner.assign(active) if self.duel_slots != "off" else {}
+        slot_candidates = [track for track in active if track.misses == 0]
+        slots = (
+            self._slot_assigner.assign(slot_candidates)
+            if self.duel_slots != "off"
+            else {}
+        )
 
         people = tuple(
             TrackView(

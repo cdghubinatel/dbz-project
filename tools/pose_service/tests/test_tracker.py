@@ -111,9 +111,6 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(tracker.snapshot().detected, 0)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class DuelTrackerTests(unittest.TestCase):
     def make_duel_tracker(self, **overrides) -> Tracker:
@@ -168,3 +165,60 @@ class DuelTrackerTests(unittest.TestCase):
         snapshot = tracker.update([Detection(BOX)], dt=0.1)
 
         self.assertIsNone(snapshot.people[0].slot)
+
+
+class DuelEdgeCaseTests(unittest.TestCase):
+    def test_missing_detection_decays_charge_and_drops_slot(self) -> None:
+        tracker = Tracker(
+            min_hits=1,
+            duel_slots="single",
+            duel_charge_seconds=1.0,
+            duel_gesture_on_frames=1,
+            duel_gesture_off_frames=1,
+        )
+
+        tracker.update(
+            [Detection(BOX, hands_together=True)], dt=0.5
+        )
+        tracker.update([Detection(BOX, hands_together=True)], dt=0.5)
+        charged = tracker.update([Detection(BOX, hands_together=True)], dt=0.5).people[0]
+        self.assertGreater(charged.charge, 0.0)
+
+        for _ in range(3):
+            snapshot = tracker.update([], dt=0.5)
+
+        person = snapshot.people[0]
+        self.assertEqual(person.gesture, "idle")
+        self.assertLess(person.charge, 1.0)
+        self.assertIsNone(person.slot)
+
+    def test_left_right_uses_roi_midpoint(self) -> None:
+        tracker = Tracker(
+            roi=(0.5, 0.0, 0.5, 1.0),
+            min_hits=1,
+            duel_slots="left_right",
+        )
+
+        snapshot = tracker.update(
+            [
+                Detection((0.55, 0.2, 0.70, 0.9)),
+                Detection((0.80, 0.2, 0.95, 0.9)),
+            ]
+        )
+
+        slots = {person.id: person.slot for person in snapshot.people}
+        self.assertEqual(slots[1], "left")
+        self.assertEqual(slots[2], "right")
+
+    def test_reset_clears_slot_memory(self) -> None:
+        tracker = Tracker(min_hits=1, duel_slots="left_right")
+        tracker.update([Detection((0.40, 0.2, 0.55, 0.9))])
+        tracker.reset()
+
+        snapshot = tracker.update([Detection((0.52, 0.2, 0.60, 0.9))])
+
+        self.assertEqual(snapshot.people[0].slot, "right")
+
+
+if __name__ == "__main__":
+    unittest.main()

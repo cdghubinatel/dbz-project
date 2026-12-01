@@ -56,6 +56,13 @@ class PoseService:
             min_hits=config.track_min_hits,
             raised_on_frames=config.raised_on_frames,
             raised_off_frames=config.raised_off_frames,
+            duel_slots=config.duel_slots,
+            duel_charge_seconds=config.duel_charge_seconds,
+            duel_charge_decay_per_second=config.duel_charge_decay_per_second,
+            duel_gesture_on_frames=config.duel_gesture_on_frames,
+            duel_gesture_off_frames=config.duel_gesture_off_frames,
+            duel_fire_hold_seconds=config.duel_fire_hold_seconds,
+            duel_min_charge=config.duel_min_charge,
         )
 
         self.seq = 0
@@ -63,12 +70,14 @@ class PoseService:
         self.valid_frames = 0
         self.last_frame: ProtocolFrame | None = None
         self.last_snapshot = Snapshot(0, 0)
+        self._last_tracker_at = None
         self.status = "warming_up"
         self.last_error: str | None = None
         self.control_error: str | None = None
 
         self._fps = 0.0
         self._last_process_at: float | None = None
+        self._last_tracker_at: float | None = None
         self._started_at: float | None = None
         self._next_log_at = 0.0
         self._stop = False
@@ -147,7 +156,7 @@ class PoseService:
                 self._run_calibration(frame)
 
             detections = self.detector.detect(frame, now - self._started_at)
-            snapshot = self.tracker.update(detections)
+            snapshot = self.tracker.update(detections, dt=self._tracker_dt(now))
             detector_status = getattr(self.detector, "status", "ok")
             self.last_error = None
             self.valid_frames += 1
@@ -186,6 +195,15 @@ class PoseService:
 
         self._log_if_needed(now)
         return protocol_frame
+
+    def _tracker_dt(self, now: float) -> float:
+        if self._last_tracker_at is None:
+            dt = 1.0 / max(1.0, float(self.config.fps))
+        else:
+            dt = now - self._last_tracker_at
+
+        self._last_tracker_at = now
+        return max(0.0, min(0.5, dt))
 
     def run(
         self,

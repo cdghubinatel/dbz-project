@@ -28,6 +28,7 @@ class GestureState:
     _desired: str = field(default="idle", repr=False)
     _count: int = field(default=0, repr=False)
     _hold: float = field(default=0.0, repr=False)
+    _fired_charge: float = field(default=0.0, repr=False)
     _armed: bool = field(default=True, repr=False)
 
     def update(self, hands_together: bool, arms_extended: bool, dt: float) -> None:
@@ -75,6 +76,8 @@ class GestureState:
         self._armed = False
         charge = self.charge
 
+        self._fired_charge = charge
+
         if charge >= self.min_charge:
             self.fire_seq += 1
             self.gesture = "firing"
@@ -86,8 +89,10 @@ class GestureState:
         self.charge = 0.0
 
     def to_payload(self) -> dict:
+        published = self._fired_charge if self.gesture == "firing" else self.charge
+
         return {
             "gesture": self.gesture,
-            "charge": round(max(0.0, min(1.0, self.charge)), 3),
+            "charge": round(max(0.0, min(1.0, published)), 3),
             "fire_seq": int(self.fire_seq),
         }
