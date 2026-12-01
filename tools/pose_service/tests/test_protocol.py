@@ -23,7 +23,7 @@ class ProtocolTests(unittest.TestCase):
 
         payload = frame.payload()
 
-        self.assertEqual(payload["v"], 1)
+        self.assertEqual(payload["v"], 2)
         self.assertEqual(payload["seq"], 7)
         self.assertEqual(payload["detected"], 30)
         self.assertEqual(payload["raised"], 22)
@@ -71,6 +71,39 @@ class ProtocolTests(unittest.TestCase):
         payload = json.loads(data.decode("utf-8"))
         self.assertEqual(payload["detected"], 5)
         self.assertEqual(payload["raised"], 3)
+
+
+class ProtocolV2Tests(unittest.TestCase):
+    def test_version_is_two_and_duel_fields_are_optional(self) -> None:
+        frame = ProtocolFrame(
+            seq=1,
+            status="ok",
+            detected=2,
+            raised=0,
+            fps=12.0,
+            people=(
+                TrackView(
+                    id=1,
+                    box=(0.1, 0.2, 0.4, 0.8),
+                    raised=False,
+                    confidence=0.9,
+                    slot="left",
+                    gesture="charging",
+                    charge=0.42,
+                    fire_seq=3,
+                ),
+                TrackView(id=2, box=(0.6, 0.2, 0.9, 0.8), raised=False, confidence=0.8),
+            ),
+        )
+
+        payload = frame.payload()
+
+        self.assertEqual(payload["v"], 2)
+        self.assertEqual(payload["people"][0]["slot"], "left")
+        self.assertEqual(payload["people"][0]["gesture"], "charging")
+        self.assertAlmostEqual(payload["people"][0]["charge"], 0.42)
+        self.assertEqual(payload["people"][0]["fire_seq"], 3)
+        self.assertNotIn("slot", payload["people"][1])
 
 
 if __name__ == "__main__":

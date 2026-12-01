@@ -113,3 +113,58 @@ class TrackerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DuelTrackerTests(unittest.TestCase):
+    def make_duel_tracker(self, **overrides) -> Tracker:
+        options = {
+            "min_hits": 1,
+            "raised_on_frames": 2,
+            "raised_off_frames": 2,
+            "duel_slots": "single",
+            "duel_charge_seconds": 1.0,
+            "duel_gesture_on_frames": 2,
+            "duel_gesture_off_frames": 2,
+            "duel_fire_hold_seconds": 0.1,
+            "duel_min_charge": 0.1,
+        }
+        options.update(overrides)
+        return Tracker(**options)
+
+    def test_single_slot_publishes_gesture_and_charge(self) -> None:
+        tracker = self.make_duel_tracker()
+
+        for _ in range(3):
+            snapshot = tracker.update(
+                [Detection(BOX, raised=False, confidence=0.9, hands_together=True)],
+                dt=0.2,
+            )
+
+        person = snapshot.people[0]
+        self.assertEqual(person.slot, "center")
+        self.assertEqual(person.gesture, "charging")
+        self.assertGreater(person.charge, 0.0)
+
+    def test_firing_increments_fire_seq(self) -> None:
+        tracker = self.make_duel_tracker()
+
+        for _ in range(3):
+            snapshot = tracker.update(
+                [Detection(BOX, raised=False, confidence=0.9, hands_together=True)],
+                dt=0.5,
+            )
+
+        for _ in range(2):
+            snapshot = tracker.update(
+                [Detection(BOX, raised=False, confidence=0.9, arms_extended=True)],
+                dt=0.05,
+            )
+
+        self.assertEqual(snapshot.people[0].gesture, "firing")
+        self.assertEqual(snapshot.people[0].fire_seq, 1)
+
+    def test_duel_off_keeps_slot_empty(self) -> None:
+        tracker = Tracker(min_hits=1)
+        snapshot = tracker.update([Detection(BOX)], dt=0.1)
+
+        self.assertIsNone(snapshot.people[0].slot)

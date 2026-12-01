@@ -8,9 +8,10 @@ uma falha isolada do modelo derrube o gate de participação.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Sequence
 
+from .duel_state import GestureState
 from .geometry import (
     Box,
     box_height,
@@ -18,6 +19,7 @@ from .geometry import (
     iou,
     normalize_box,
 )
+from .slots import SlotAssigner
 
 ROI = tuple[float, float, float, float]
 
@@ -27,11 +29,15 @@ class Detection:
     box: Box
     raised: bool = False
     confidence: float = 1.0
+    hands_together: bool = False
+    arms_extended: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "box", normalize_box(self.box))
         object.__setattr__(self, "raised", bool(self.raised))
         object.__setattr__(self, "confidence", max(0.0, min(1.0, float(self.confidence))))
+        object.__setattr__(self, "hands_together", bool(self.hands_together))
+        object.__setattr__(self, "arms_extended", bool(self.arms_extended))
 
 
 @dataclass(frozen=True)
@@ -40,14 +46,29 @@ class TrackView:
     box: Box
     raised: bool
     confidence: float
+    slot: str | None = None
+    gesture: str | None = None
+    charge: float | None = None
+    fire_seq: int | None = None
 
     def to_payload(self) -> dict:
-        return {
+        data = {
             "id": self.id,
             "raised": self.raised,
             "conf": round(self.confidence, 3),
             "box": [round(value, 4) for value in self.box],
         }
+
+        if self.slot is not None:
+            data["slot"] = self.slot
+        if self.gesture is not None:
+            data["gesture"] = self.gesture
+        if self.charge is not None:
+            data["charge"] = round(max(0.0, min(1.0, float(self.charge))), 3)
+        if self.fire_seq is not None:
+            data["fire_seq"] = int(self.fire_seq)
+
+        return data
 
 
 @dataclass(frozen=True)
@@ -67,6 +88,7 @@ class _Track:
     raised: bool = False
     raised_on: int = 0
     raised_off: int = 0
+    gesture: "GestureState | None" = field(default=None)
 
     def observe(self, detection: Detection, raised_on_frames: int, raised_off_frames: int) -> None:
         self.box = detection.box
@@ -99,6 +121,13 @@ class Tracker:
         min_hits: int = 3,
         raised_on_frames: int = 3,
         raised_off_frames: int = 5,
+        duel_slots: str = "off",
+        duel_charge_seconds: float = 2.0,
+        duel_charge_decay_per_second: float = 0.15,
+        duel_gesture_on_frames: int = 3,
+        duel_gesture_off_frames: int = 5,
+        duel_fire_hold_seconds: float = 0.4,
+        duel_min_charge: float = 0.25,
     ) -> None:
         self.roi: ROI = tuple(float(value) for value in roi)  # type: ignore[assignment]
         self.min_box_height = max(0.0, float(min_box_height))
@@ -108,6 +137,19 @@ class Tracker:
         self.min_hits = max(1, int(min_hits))
         self.raised_on_frames = max(1, int(raised_on_frames))
         self.raised_off_frames = max(1, int(raised_off_frames))
+
+        self.duel_slots = (duel_slots or "off").lower()
+        if self.duel_slots not in {"off", "single", "left_right"}:
+            self.duel_slots = "off"
+        self._duel_options = {
+            "charge_seconds": max(0.1, float(duel_charge_seconds)),
+            "decay_per_second": max(0.0, float(duel_charge_decay_per_second)),
+            "on_frames": max(1, int(duel_gesture_on_frames)),
+            "off_frames": max(1, int(duel_gesture_off_frames)),
+            "fire_hold_seconds": max(0.0, float(duel_fire_hold_seconds)),
+            "min_charge": max(0.0, min(1.0, float(duel_min_charge))),
+        }
+        self._slot_assigner = SlotAssigner(self.duel_slots)
 
         self._tracks: list[_Track] = []
         self._next_id = 1
@@ -119,7 +161,7 @@ class Tracker:
     def set_roi(self, roi: Sequence[float]) -> None:
         self.roi = tuple(float(value) for value in roi)  # type: ignore[assignment]
 
-    def update(self, detections: Sequence[Detection]) -> Snapshot:
+    def update(self, detections: Sequence[Detection], dt: float = 1.0 / 12.0) -> Snapshot:
         eligible = [detection for detection in detections if self._eligible(detection)]
 
         matches, unmatched = self._match(eligible)
@@ -132,6 +174,12 @@ class Tracker:
                 self.raised_on_frames,
                 self.raised_off_frames,
             )
+            if track.gesture is not None:
+                track.gesture.update(
+                    detection.hands_together,
+                    detection.arms_extended,
+                    dt,
+                )
 
         for track in self._tracks:
             if track.id not in matched_ids:
@@ -146,6 +194,7 @@ class Tracker:
                     raised=detection.raised and self.raised_on_frames <= 1,
                     raised_on=1 if detection.raised else 0,
                     raised_off=0 if detection.raised else 1,
+                    gesture=self._make_gesture(),
                 )
             )
             self._next_id += 1
@@ -158,18 +207,29 @@ class Tracker:
         active = [track for track in self._tracks if track.hits >= self.min_hits]
         active.sort(key=lambda track: track.id)
 
+        slots = self._slot_assigner.assign(active) if self.duel_slots != "off" else {}
+
         people = tuple(
             TrackView(
                 id=track.id,
                 box=track.box,
                 raised=track.raised,
                 confidence=track.confidence,
+                slot=slots.get(track.id),
+                gesture=track.gesture.gesture if track.gesture is not None else None,
+                charge=track.gesture.charge if track.gesture is not None else None,
+                fire_seq=track.gesture.fire_seq if track.gesture is not None else None,
             )
             for track in active
         )
 
         raised = sum(1 for view in people if view.raised)
         return Snapshot(detected=len(people), raised=min(raised, len(people)), people=people)
+
+    def _make_gesture(self) -> "GestureState | None":
+        if self.duel_slots == "off":
+            return None
+        return GestureState(**self._duel_options)
 
     def _eligible(self, detection: Detection) -> bool:
         if detection.confidence < self.min_confidence:

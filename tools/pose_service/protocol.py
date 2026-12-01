@@ -9,7 +9,7 @@ from typing import Protocol, Sequence
 
 from .tracker import Snapshot, TrackView
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 VALID_STATUS = {"ok", "warming_up", "stale", "offline"}
 
 
