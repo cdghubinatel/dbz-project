@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Genki Dama.csproj" />
+    <ProjectReference Include="..\DBZ Project.csproj" />
   </ItemGroup>
 
 </Project>

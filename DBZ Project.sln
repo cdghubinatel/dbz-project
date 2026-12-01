@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Genki Dama", "Genki Dama.csproj", "{7504EAB1-954D-4916-B8F2-C561165C3798}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DBZ Project", "DBZ Project.csproj", "{7504EAB1-954D-4916-B8F2-C561165C3798}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GenkiDama.Tests", "GenkiDama.Tests\GenkiDama.Tests.csproj", "{FF14D119-61CF-4D9D-8E00-3AD9601A72BE}"
 EndProject

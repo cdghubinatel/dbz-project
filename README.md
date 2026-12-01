@@ -1,6 +1,6 @@
-# Genki Dama
+# DBZ Project
 
-Demonstração em Godot 4.7 (C#) com o Goku carregando uma Genki Dama em uma cena 3D da Kame House. O Kid Buu chega, o Goku faz o discurso inicial, sobe os braços e, ao fim da penúltima fala, a Genki Dama parte para cima do vilão. Ele é eliminado no instante em que a última fala termina.
+Plataforma de jogos de fã de Dragon Ball Z feita em Godot 4.7 (C#). A primeira frente é o **Genki Dama**: o Goku carrega a esfera de energia na Kame House enquanto o Kid Buu se aproxima.
 
 ## Requisitos
 
@@ -13,7 +13,7 @@ Demonstração em Godot 4.7 (C#) com o Goku carregando uma Genki Dama em uma cen
 Abra o projeto no Godot e pressione **F5**; o menu principal será aberto e o botão **Iniciar Batalha** carrega a cena 3D. Pelo terminal:
 
 ```bash
-dotnet build "Genki Dama.sln"
+dotnet build "DBZ Project.sln"
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" --path .
 ```
 
@@ -439,7 +439,7 @@ O arquivo JSON é uma lista de frames:
 ### Testes automatizados C#
 
 ```bash
-dotnet test "Genki Dama.sln" --nologo
+dotnet test "DBZ Project.sln" --nologo
 ```
 
 A suíte roda sem o Godot e cobre as regras puras: gate de participação e acúmulo de energia (`EnergyGate`), dificuldade adaptativa (`AdaptiveGate`), (de)serialização e ordenação dos high scores (`HighScoreCodec`), conversão dos modos de entrada, token/URL do modo rede, faixa de portas de fallback (`NetworkPorts`), mensagens TCP (`NetworkMessage`), validação/host/origem/token do HTTP (`NetworkHttpPolicy`), corpo do `/api/raise` (`NetworkRaiseRequest`) e rate limit por IP (`NetworkRateLimiter`). Jogo e testes compilam para `net8.0`; com `RollForward` a suíte roda também em runtimes mais novos.
@@ -632,5 +632,5 @@ O menu fica em `scenes/ui/menu/MainMenu.tscn` + `scripts/ui/menu/MainMenu.cs`, c
 ## Build
 
 ```bash
-dotnet build "Genki Dama.sln" -v q --nologo
+dotnet build "DBZ Project.sln" -v q --nologo
 ```

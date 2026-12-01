@@ -12,7 +12,7 @@ permissions:
 env:
   GODOT_VERSION: "4.7.2"
   GODOT_CHANNEL: "stable"
-  PROJECT_NAME: "Genki Dama"
+  PROJECT_NAME: "DBZ Project"
   EXPORT_NAME: "GenkiDama"
 
 jobs:
@@ -29,10 +29,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore .NET dependencies
-        run: dotnet restore "Genki Dama.sln"
+        run: dotnet restore "DBZ Project.sln"
 
       - name: Run tests
-        run: dotnet test "Genki Dama.sln" -c Release --no-restore --nologo -v q
+        run: dotnet test "DBZ Project.sln" -c Release --no-restore --nologo -v q
 
   build:
     name: Build ${{ matrix.os }}
@@ -67,10 +67,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore .NET dependencies
-        run: dotnet restore "Genki Dama.sln"
+        run: dotnet restore "DBZ Project.sln"
 
       - name: Build .NET project
-        run: dotnet build "Genki Dama.sln" -c Release --no-restore -v q --nologo
+        run: dotnet build "DBZ Project.sln" -c Release --no-restore -v q --nologo
 
       - name: Download Godot ${{ env.GODOT_VERSION }} ${{ matrix.os }}
         id: godot
