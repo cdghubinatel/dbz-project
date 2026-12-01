@@ -112,7 +112,7 @@ public partial class MainMenu : Control
 			AutoStop = true,
 			StartupDelaySeconds = 1.0f,
 			// Passa argumentos padrão; o usuário pode sobrescrever nas configurações
-			PoseServiceArgs = "--detector pose --camera-index 0 --pose-mode lightweight"
+			PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find("genki-dama"))
 		};
 
 		AddChild(poseManager);
@@ -1853,7 +1853,7 @@ public partial class MainMenu : Control
 			AutoStart = true,
 			AutoStop = true,
 			StartupDelaySeconds = 0.5f, // Mais rápido no refresh manual
-			PoseServiceArgs = "--detector pose --camera-index 0 --pose-mode lightweight"
+			PoseServiceArgs = GameCatalog.BuildPoseArgs(GameCatalog.Find("genki-dama"))
 		};
 
 		AddChild(poseManager);

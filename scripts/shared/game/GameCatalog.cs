@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 /// <summary>
@@ -62,7 +63,7 @@ public static class GameCatalog
     }
 
     public static IReadOnlyList<string> Validate() =>
-        Validate(All, FileAccess.FileExists);
+        Validate(All, Godot.FileAccess.FileExists);
 
     public static IReadOnlyList<string> Validate(
         IEnumerable<GameCatalogEntry> entries,
@@ -92,12 +93,46 @@ public static class GameCatalog
         if (entry == null)
             return "--detector pose --camera-index 0 --pose-mode lightweight";
 
-        string configPath = ProjectSettings.GlobalizePath(entry.PoseConfigPath ?? string.Empty);
+        string configPath = EnsurePoseConfig(entry);
 
         return BuildPoseArgs(
             entry with { PoseConfigPath = configPath },
-            FileAccess.FileExists
+            File.Exists
         );
+    }
+
+    /// <summary>
+    /// Copia o padrão do jogo de <c>res://</c> para <c>user://</c> na primeira
+    /// execução e devolve um caminho real de disco. O serviço Python roda fora
+    /// do Godot e não consegue ler arquivos dentro do PCK exportado.
+    /// </summary>
+    public static string EnsurePoseConfig(GameCatalogEntry entry)
+    {
+        if (entry == null || string.IsNullOrWhiteSpace(entry.PoseConfigPath))
+            return string.Empty;
+
+        string source = ProjectSettings.GlobalizePath(entry.PoseConfigPath);
+        string target = ProjectSettings.GlobalizePath($"user://pose/{entry.Id}.json");
+
+        try
+        {
+            string directory = Path.GetDirectoryName(target);
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
+
+            if (!File.Exists(target) && File.Exists(source))
+                File.Copy(source, target, overwrite: false);
+
+            if (File.Exists(target))
+                return target;
+
+            return File.Exists(source) ? source : string.Empty;
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"GameCatalog: falha ao preparar configuração de pose: {error.Message}");
+            return File.Exists(source) ? source : string.Empty;
+        }
     }
 
     public static string BuildPoseArgs(GameCatalogEntry entry, Func<string, bool> configExists)
