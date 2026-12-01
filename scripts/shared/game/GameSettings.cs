@@ -20,6 +20,9 @@ public static class GameSettings
 
 	public static InputMode SelectedInputMode = InputMode.Camera;
 
+	/// <summary>Último jogo escolhido no seletor; vazio até a primeira escolha.</summary>
+	public static string LastGameId = "";
+
 	public static bool ShowSensorPanel = true;
 	public static bool ShowSubtitles = true;
 	public static bool ReduceMotion = false;
@@ -83,6 +86,10 @@ public static class GameSettings
 			.AsString();
 
 		SelectedInputMode = InputModeInfo.FromId(inputMode);
+
+		LastGameId = config
+			.GetValue("games", "last_game", LastGameId)
+			.AsString();
 
 		ShowSensorPanel = config
 			.GetValue("usability", "show_sensor_panel", ShowSensorPanel)
@@ -196,6 +203,7 @@ public static class GameSettings
 		RatePerPerson = 0.08f;
 
 		SelectedInputMode = InputMode.Camera;
+		LastGameId = "";
 
 		ShowSensorPanel = true;
 		ShowSubtitles = true;
@@ -224,6 +232,7 @@ public static class GameSettings
 		config.SetValue("gameplay", "rate_per_person", RatePerPerson);
 
 		config.SetValue("input", "mode", InputModeInfo.ToId(SelectedInputMode));
+		config.SetValue("games", "last_game", LastGameId ?? "");
 
 		config.SetValue("usability", "show_sensor_panel", ShowSensorPanel);
 		config.SetValue("usability", "show_subtitles", ShowSubtitles);
