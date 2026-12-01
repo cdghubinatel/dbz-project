@@ -1,8 +1,6 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 /// <summary>
 /// Configurações persistentes de jogabilidade e usabilidade.
@@ -37,16 +35,6 @@ public static class GameSettings
 	// High Scores
 	public static List<HighScoreEntry> HighScores = new();
 	private const int MaxHighScores = 10;
-
-	public struct HighScoreEntry
-	{
-		public int PeakAllies;
-		public float DurationSeconds;
-		public string Mode;
-		public long Timestamp; // Unix timestamp
-		public float FinalEnergy;
-		public bool GateUnlocked;
-	}
 
 	public static void EnsureLoaded()
 	{
@@ -144,50 +132,14 @@ public static class GameSettings
 			if (string.IsNullOrEmpty(json))
 				return;
 
-			List<HighScoreDto> entries = JsonSerializer.Deserialize<List<HighScoreDto>>(json);
-			if (entries == null)
-				return;
-
-			foreach (HighScoreDto entry in entries)
-			{
-				HighScores.Add(new HighScoreEntry
-				{
-					PeakAllies = entry.Peak,
-					DurationSeconds = entry.Duration,
-					Mode = entry.Mode ?? "",
-					Timestamp = entry.Timestamp,
-					FinalEnergy = entry.Energy,
-					GateUnlocked = entry.Gate
-				});
-			}
-
-			SortHighScores();
+			HighScores.AddRange(HighScoreCodec.Deserialize(json));
+			HighScoreCodec.Sort(HighScores);
 		}
 		catch (System.Exception ex)
 		{
 			GD.PrintErr($"GameSettings: erro ao carregar high scores: {ex.Message}");
 			HighScores.Clear();
 		}
-	}
-
-	private sealed class HighScoreDto
-	{
-		[JsonPropertyName("peak")] public int Peak { get; set; }
-		[JsonPropertyName("duration")] public float Duration { get; set; }
-		[JsonPropertyName("mode")] public string Mode { get; set; } = "";
-		[JsonPropertyName("ts")] public long Timestamp { get; set; }
-		[JsonPropertyName("energy")] public float Energy { get; set; }
-		[JsonPropertyName("gate")] public bool Gate { get; set; }
-	}
-
-	private static void SortHighScores()
-	{
-		HighScores.Sort((a, b) =>
-		{
-			int cmp = b.PeakAllies.CompareTo(a.PeakAllies);
-			if (cmp != 0) return cmp;
-			return a.DurationSeconds.CompareTo(b.DurationSeconds);
-		});
 	}
 
 	public static void AddHighScore(int peakAllies, float durationSeconds, string mode, float finalEnergy, bool gateUnlocked)
@@ -204,7 +156,7 @@ public static class GameSettings
 
 		HighScores.Add(entry);
 
-		SortHighScores();
+		HighScoreCodec.Sort(HighScores);
 
 		if (HighScores.Count > MaxHighScores)
 			HighScores.RemoveRange(MaxHighScores, HighScores.Count - MaxHighScores);
@@ -216,21 +168,7 @@ public static class GameSettings
 	{
 		try
 		{
-			var entries = new List<HighScoreDto>(HighScores.Count);
-			foreach (HighScoreEntry hs in HighScores)
-			{
-				entries.Add(new HighScoreDto
-				{
-					Peak = hs.PeakAllies,
-					Duration = hs.DurationSeconds,
-					Mode = hs.Mode,
-					Timestamp = hs.Timestamp,
-					Energy = hs.FinalEnergy,
-					Gate = hs.GateUnlocked
-				});
-			}
-
-			string json = JsonSerializer.Serialize(entries);
+			string json = HighScoreCodec.Serialize(HighScores);
 
 			using var file = FileAccess.Open(HighScoresPath, FileAccess.ModeFlags.Write);
 			if (file != null)

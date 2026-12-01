@@ -5,7 +5,7 @@ Demonstração em Godot 4.7 (C#) com o Goku carregando uma Genki Dama em uma cen
 ## Requisitos
 
 - Godot 4.7.2 Mono (C#)
-- .NET SDK 8.0 ou superior
+- .NET SDK 8.0 ou superior (o projeto de testes usa `net10.0`; use SDK 10.0+ para rodá-los)
 - Python 3.10+ com OpenCV e rtmlib (opcional; apenas para o serviço de pose com câmera)
 
 ## Como executar
@@ -434,7 +434,17 @@ O arquivo JSON é uma lista de frames:
 - `raised`: pessoas com as mãos levantadas.
 - `status`: `ok`, `warming_up`, `stale` ou `offline`.
 
-## Teste de fumaça
+## Testes
+
+### Testes automatizados C#
+
+```bash
+dotnet test "Genki Dama.sln" --nologo
+```
+
+A suíte roda sem o Godot e cobre as regras puras: gate de participação e acúmulo de energia (`EnergyGate`), (de)serialização e ordenação dos high scores (`HighScoreCodec`), conversão dos modos de entrada e token/URL do modo rede. O projeto de testes usa `net10.0`; o jogo continua compilando para `net8.0`.
+
+### Teste de fumaça
 
 O script `tests/smoke_test.sh` compila o projeto, roda a cena de replay em headless e verifica se o gate foi liberado, se a sequência chegou ao fim e se a tela de resultado apareceu.
 

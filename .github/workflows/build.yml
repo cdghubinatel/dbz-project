@@ -16,6 +16,24 @@ env:
   EXPORT_NAME: "GenkiDama"
 
 jobs:
+  test:
+    name: Testes .NET
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore .NET dependencies
+        run: dotnet restore "Genki Dama.sln"
+
+      - name: Run tests
+        run: dotnet test "Genki Dama.sln" -c Release --no-restore --nologo -v q
+
   build:
     name: Build ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -46,7 +64,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore .NET dependencies
         run: dotnet restore "Genki Dama.sln"
@@ -114,7 +132,7 @@ jobs:
 
   release:
     name: Create Release
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:

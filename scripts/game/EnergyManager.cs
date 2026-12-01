@@ -78,22 +78,21 @@ public partial class EnergyManager : Node
 		}
 	}
 
-	public float Participation =>
-		DetectedCount > 0
-			? Mathf.Clamp((float)RaisedCount / DetectedCount, 0.0f, 1.0f)
-			: 0.0f;
+	public float Participation => EnergyGate.Participation(RaisedCount, DetectedCount);
 
 	public int RequiredRaised =>
-		Mathf.CeilToInt(MinParticipation * DetectedCount);
+		EnergyGate.RequiredRaised(DetectedCount, MinParticipation);
 
-	public int MissingPeople => Mathf.Max(0, MinPeople - DetectedCount);
+	public int MissingPeople =>
+		EnergyGate.MissingPeople(DetectedCount, MinPeople);
 
 	public int MissingRaised =>
-		Mathf.Max(0, RequiredRaised - RaisedCount);
+		EnergyGate.MissingRaised(RaisedCount, RequiredRaised);
 
-	public bool HeadcountOk => DetectedCount >= MinPeople;
+	public bool HeadcountOk => EnergyGate.HeadcountOk(DetectedCount, MinPeople);
 
-	public bool ParticipationOk => Participation >= MinParticipation;
+	public bool ParticipationOk =>
+		EnergyGate.ParticipationOk(RaisedCount, DetectedCount, MinParticipation);
 
 	public RaisedPersonSourceStatus SourceStatus
 	{
@@ -190,13 +189,18 @@ public partial class EnergyManager : Node
 		UpdateAdaptiveDifficulty(delta);
 		UpdateGate();
 
-		int count = Mathf.Min(RaisedCount, Mathf.Max(1, MaxEffectivePeople));
-		float cap = GateUnlocked ? 1.0f : LockedCap;
+		int count = EnergyGate.EffectivePeople(RaisedCount, MaxEffectivePeople);
+		float cap = EnergyGate.Cap(GateUnlocked, LockedCap);
 
 		if (CollectEnabled && SourceUsable && count > 0)
 		{
-			_targetEnergy += count * RatePerPerson * (float)delta;
-			_targetEnergy = Mathf.Min(_targetEnergy, cap);
+			_targetEnergy = EnergyGate.Accumulate(
+				_targetEnergy,
+				count,
+				RatePerPerson,
+				(float)delta,
+				cap
+			);
 		}
 		else if (DecayWhenEmpty && _targetEnergy > 0.0f)
 		{
@@ -246,7 +250,7 @@ public partial class EnergyManager : Node
 		if (!SourceUsable)
 			return;
 
-		if (DetectedCount >= MinPeople && Participation >= MinParticipation)
+		if (EnergyGate.IsUnlocked(DetectedCount, RaisedCount, MinPeople, MinParticipation))
 		{
 			GateUnlocked = true;
 			GD.Print(
