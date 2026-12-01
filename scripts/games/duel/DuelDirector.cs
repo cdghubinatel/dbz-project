@@ -87,10 +87,58 @@ public partial class DuelDirector : Node3D
 			_inputB.OutOfFrame
 		);
 
+		UpdateAssist();
+
 		if (_flow.Phase == DuelPhase.RoundResult && _clock - _phaseSince > 2.5)
 			_flow.Advance(_clock);
 		else if (_flow.Phase == DuelPhase.MatchResult && _clock - _phaseSince > 3.5)
 			GetTree().ChangeSceneToFile(MenuScene);
+	}
+
+	private void UpdateAssist()
+	{
+		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
+
+		_hud.SetAssist(
+			0,
+			AssistText("P1", _inputA, "GOKU"),
+			AssistColor(_inputA)
+		);
+
+		if (twoPlayers)
+			_hud.SetAssist(1, AssistText("P2", _inputB, "KID BUU"), AssistColor(_inputB));
+		else
+			_hud.SetAssist(1, "", new Color(0.6f, 0.7f, 0.8f));
+	}
+
+	private static string AssistText(string player, IDuelistInput input, string character)
+	{
+		if (input is CpuDuelistInput)
+			return $"{player}  •  {character}  //  CPU";
+
+		if (input.OutOfFrame)
+			return $"{player}  //  ENTRE NO ENQUADRAMENTO";
+
+		if (input.Charge >= DuelRules.MinCharge)
+			return $"{player}  //  ESTIQUE OS BRAÇOS PARA DISPARAR!";
+
+		if (input.Charge > 0.03f)
+			return $"{player}  //  CARREGANDO {input.Charge * 100.0f:0}%";
+
+		return $"{player}  //  MÃOS JUNTAS NO QUADRIL";
+	}
+
+	private static Color AssistColor(IDuelistInput input)
+	{
+		if (input is CpuDuelistInput)
+			return new Color(0.55f, 0.62f, 0.72f);
+
+		if (input.OutOfFrame)
+			return new Color(1.0f, 0.45f, 0.45f);
+
+		return input.Charge >= DuelRules.MinCharge
+			? new Color(1.0f, 0.78f, 0.30f)
+			: new Color(0.45f, 0.85f, 1.0f);
 	}
 
 	private void ConsumeFire(
@@ -256,6 +304,10 @@ public partial class DuelDirector : Node3D
 	{
 		_goku = SpawnFighter("goku", GokuScene, new Vector3(-2.8f, 0.0f, 0.0f));
 		_buu = SpawnFighter("buu", BuuScene, new Vector3(2.8f, 0.0f, 0.0f));
+
+		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
+		_goku.SetNameTag(twoPlayers ? "P1  •  GOKU" : "VOCÊ  •  GOKU", new Color(0.4f, 0.85f, 1.0f));
+		_buu.SetNameTag(twoPlayers ? "P2  •  KID BUU" : "CPU  •  KID BUU", new Color(1.0f, 0.45f, 0.45f));
 	}
 
 	private Duelist SpawnFighter(string id, string scenePath, Vector3 position)
@@ -268,7 +320,7 @@ public partial class DuelDirector : Node3D
 		duelist.AddChild(model);
 		duelist.Bind(id, model);
 		duelist.NormalizeHeight(3.2f);
-		duelist.RotationDegrees = new Vector3(0.0f, id == "goku" ? -90.0f : 90.0f, 0.0f);
+		duelist.RotationDegrees = new Vector3(0.0f, id == "goku" ? 90.0f : -90.0f, 0.0f);
 
 		return duelist;
 	}

@@ -12,6 +12,8 @@ public partial class DuelHud : CanvasLayer
 	private Label _statusB;
 	private Label _center;
 	private Label _hint;
+	private Label _assistA;
+	private Label _assistB;
 
 	public override void _Ready()
 	{
@@ -61,6 +63,58 @@ public partial class DuelHud : CanvasLayer
 		_hint.AnchorBottom = 0.5f;
 		_hint.OffsetTop = 64;
 		_hint.OffsetBottom = 110;
+
+		_assistA = BuildAssist(root, false);
+		_assistB = BuildAssist(root, true);
+	}
+
+	private Label BuildAssist(Control root, bool right)
+	{
+		Font font = GD.Load<FontFile>("res://assets/fonts/Rajdhani-Bold.ttf");
+
+		Label label = new()
+		{
+			Text = "",
+			MouseFilter = Control.MouseFilterEnum.Ignore,
+			HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+			AnchorTop = 1.0f,
+			AnchorBottom = 1.0f,
+			OffsetLeft = right ? 24.0f : 48.0f,
+			OffsetRight = right ? -48.0f : -24.0f,
+			OffsetTop = -70.0f,
+			OffsetBottom = -34.0f,
+		};
+
+		if (right)
+		{
+			label.AnchorLeft = 0.0f;
+			label.AnchorRight = 1.0f;
+		}
+		else
+		{
+			label.AnchorLeft = 0.0f;
+			label.AnchorRight = 1.0f;
+		}
+
+		if (font != null)
+			label.AddThemeFontOverride("font", font);
+
+		label.AddThemeFontSizeOverride("font_size", 19);
+		label.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.9f));
+		label.AddThemeConstantOverride("outline_size", 6);
+		root.AddChild(label);
+		return label;
+	}
+
+	public void SetAssist(int index, string text, Color color)
+	{
+		Label label = index == 0 ? _assistA : _assistB;
+
+		if (label == null)
+			return;
+
+		label.Text = text;
+		label.AddThemeColorOverride("font_color", color);
 	}
 
 	public void Update(

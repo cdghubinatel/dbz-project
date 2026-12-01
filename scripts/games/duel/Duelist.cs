@@ -14,6 +14,8 @@ public partial class Duelist : Node3D
 	public float Charge { get; private set; }
 	public Node3D BeamOrigin { get; private set; }
 	public float ChestHeight { get; private set; } = 2.0f;
+	public float Height { get; private set; } = 3.2f;
+	public Label3D NameTag { get; private set; }
 	public Node3D Model { get; private set; }
 
 	private GokuController _goku;
@@ -38,9 +40,12 @@ public partial class Duelist : Node3D
 
 		float scaleY = Math.Max(0.0001f, GlobalTransform.Basis.Scale.Y);
 		Model.Position -= new Vector3(0.0f, bounds.Position.Y / scaleY, 0.0f);
+		Height = bounds.Size.Y;
 		ChestHeight = Math.Max(1.0f, bounds.Size.Y * 0.62f);
 		BeamOrigin.Position = new Vector3(0.0f, ChestHeight, 0.0f);
 		_chargeOrb.Position = Vector3.Zero;
+		AlignNameTag();
+
 		Aabb aligned = ComputeBounds();
 		GD.Print(
 			$"Duel: {Id} altura={aligned.Size.Y:0.00} peito={ChestHeight:0.00} base={aligned.Position.Y:0.00}."
@@ -60,6 +65,38 @@ public partial class Duelist : Node3D
 			Scale *= targetHeight / height;
 
 		AlignToGround();
+	}
+
+	public void SetNameTag(string text, Color color)
+	{
+		NameTag = new Label3D
+		{
+			Name = "NameTag",
+			Text = text,
+			FontSize = 64,
+			OutlineSize = 18,
+			Modulate = color,
+			Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+			NoDepthTest = true,
+			TopLevel = true,
+			PixelSize = 0.006f,
+		};
+
+		AddChild(NameTag);
+		AlignNameTag();
+	}
+
+	public override void _Process(double delta)
+	{
+		AlignNameTag();
+	}
+
+	private void AlignNameTag()
+	{
+		if (NameTag == null)
+			return;
+
+		NameTag.GlobalPosition = GlobalPosition + Vector3.Up * (Height + 0.55f);
 	}
 
 	public Aabb ComputeBounds()

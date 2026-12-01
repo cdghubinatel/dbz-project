@@ -29,6 +29,11 @@ recuperação. A HUD mostra "FIZZLE!".
 - Orbe de carga cresce no ponto de disparo; o Goku entra na animação de carga e o
   Kid Buu assume uma pose procedural de braços recolhidos.
 - O feixe é um cilindro emissivo com partículas, ~0,8 s, com espessura pela carga.
+- Cada personagem tem uma etiqueta flutuante (P1/VOCÊ, P2/CPU) para identificar
+  quem é quem no enquadramento.
+- Um assistente na base da tela mostra o estado de cada jogador: "MÃOS JUNTAS NO
+  QUADRIL", "CARREGANDO 47%", "ESTIQUE OS BRAÇOS PARA DISPARAR!" ou "ENTRE NO
+  ENQUADRAMENTO".
 - Durante a contagem a HUD mostra o tutorial dos gestos; no fim, a tela de
   resultado distingue K.O., tempo e morte súbita.
 
