@@ -321,6 +321,8 @@ public partial class DuelDirector : Node3D
 		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
 		_goku.SetNameTag(twoPlayers ? "P1  •  GOKU" : "VOCÊ  •  GOKU", new Color(0.4f, 0.85f, 1.0f));
 		_buu.SetNameTag(twoPlayers ? "P2  •  KID BUU" : "CPU  •  KID BUU", new Color(1.0f, 0.45f, 0.45f));
+
+		(_buu.Model as KidBuuController)?.SetChestGlowVisible(false);
 	}
 
 	private Duelist SpawnFighter(string id, string scenePath, Vector3 position)
@@ -336,7 +338,7 @@ public partial class DuelDirector : Node3D
 		if (id == "goku")
 			duelist.Configure(0.9143f, 0.0f);
 		else
-			duelist.Configure(1.6f, 1.0f);
+			duelist.Configure(1.0f, 1.0f, 2.0f);
 
 		duelist.RotationDegrees = Vector3.Zero;
 

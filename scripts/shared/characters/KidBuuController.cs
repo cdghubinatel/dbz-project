@@ -420,6 +420,18 @@ public partial class KidBuuController : Node3D
 		ComposeBone(_rightForeArmBone, elbow, 0.0f);
 	}
 
+	/// <summary>Desliga o brilho do peito (usado no duelo, sem explosão).</summary>
+	public void SetChestGlowVisible(bool visible)
+	{
+		_glowing = visible && _glowing;
+
+		if (_chestGlowLight != null)
+			_chestGlowLight.Visible = visible;
+
+		if (_burstFlash != null)
+			_burstFlash.Visible = false;
+	}
+
 	public Vector3 GetChestGlowPosition()
 	{
 		Vector3 forward = GlobalBasis.Z;
