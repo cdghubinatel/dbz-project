@@ -22,6 +22,7 @@ public partial class Duelist : Node3D
 	private KidBuuController _buu;
 	private MeshInstance3D _chargeOrb;
 	private bool _charging;
+	private bool _chargeOrbVisible = true;
 	private double _firePoseUntil;
 	private float _targetHeight = 3.2f;
 
@@ -184,6 +185,14 @@ public partial class Duelist : Node3D
 		UpdateVisuals();
 	}
 
+	public void ShowChargeOrb(bool visible)
+	{
+		_chargeOrbVisible = visible;
+
+		if (_chargeOrb != null && !visible)
+			_chargeOrb.Visible = false;
+	}
+
 	public void SetCharge(float charge)
 	{
 		Charge = Math.Clamp(charge, 0.0f, 1.0f);
@@ -293,7 +302,7 @@ public partial class Duelist : Node3D
 		if (_chargeOrb == null)
 			return;
 
-		_chargeOrb.Visible = Charge > 0.02f;
+		_chargeOrb.Visible = _chargeOrbVisible && Charge > 0.02f;
 		float scale = 0.35f + Charge * 1.6f;
 		_chargeOrb.Scale = new Vector3(scale, scale, scale);
 	}

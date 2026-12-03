@@ -336,9 +336,16 @@ public partial class DuelDirector : Node3D
 		duelist.Bind(id, model);
 
 		if (id == "goku")
+		{
 			duelist.Configure(0.9143f, 0.0f);
+		}
 		else
-			duelist.Configure(1.0f, 1.0f, 2.0f);
+		{
+			// Mesma escala usada no Genki Dama (Main.tscn), onde Buu e Goku
+			// aparecem proporcionais.
+			duelist.Configure(38.0f, 0.0f);
+			duelist.ShowChargeOrb(false);
+		}
 
 		duelist.RotationDegrees = Vector3.Zero;
 
