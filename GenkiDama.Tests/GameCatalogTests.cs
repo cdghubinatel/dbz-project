@@ -89,6 +89,19 @@ public class GameCatalogConfigTests
     }
 
     [Test]
+    public void MergePoseConfig_updates_performance_keys_on_new_version()
+    {
+        const string existing = "{\"roi\":[0.1,0.2,0.3,0.4],\"fps\":6,\"config_version\":1}";
+        const string defaults = "{\"roi\":[0,0,1,1],\"fps\":24,\"pose_device\":\"cuda\",\"config_version\":2}";
+
+        string merged = GameCatalog.MergePoseConfig(existing, defaults);
+
+        Assert.That(merged, Does.Contain("24"));
+        Assert.That(merged, Does.Contain("cuda"));
+        Assert.That(merged, Does.Contain("0.3"));
+    }
+
+    [Test]
     public void MergePoseConfig_falls_back_to_defaults_when_existing_is_invalid()
     {
         string merged = GameCatalog.MergePoseConfig("not json", "{\"duel_slots\":\"single\"}");

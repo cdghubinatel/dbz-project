@@ -177,6 +177,16 @@ public static class GameCatalog
     /// todos os valores já salvos (em especial a ROI calibrada). JSON atual
     /// inválido é descartado em favor do padrão.
     /// </summary>
+    private static readonly string[] PosePerformanceKeys =
+    {
+        "fps",
+        "width",
+        "height",
+        "pose_device",
+        "duel_gesture_on_frames",
+        "duel_gesture_off_frames",
+    };
+
     public static string MergePoseConfig(string existingJson, string defaultsJson)
     {
         JsonObject defaults = TryParseObject(defaultsJson);
@@ -189,6 +199,21 @@ public static class GameCatalog
         if (existing == null)
             return defaults.ToJsonString(PoseConfigJsonOptions);
 
+        int existingVersion = TryInt(existing["config_version"]);
+        int defaultsVersion = TryInt(defaults["config_version"]);
+
+        if (defaultsVersion > existingVersion)
+        {
+            // Atualiza só as chaves de desempenho; ROI e câmera calibradas ficam.
+            foreach (string key in PosePerformanceKeys)
+            {
+                if (defaults.ContainsKey(key))
+                    existing[key] = defaults[key]?.DeepClone();
+            }
+
+            existing["config_version"] = defaultsVersion;
+        }
+
         foreach (var pair in defaults)
         {
             if (!existing.ContainsKey(pair.Key))
@@ -196,6 +221,18 @@ public static class GameCatalog
         }
 
         return existing.ToJsonString(PoseConfigJsonOptions);
+    }
+
+    private static int TryInt(JsonNode node)
+    {
+        try
+        {
+            return node?.GetValue<int>() ?? 0;
+        }
+        catch
+        {
+            return 0;
+        }
     }
 
     private static JsonObject TryParseObject(string json)

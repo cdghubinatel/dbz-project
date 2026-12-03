@@ -8,7 +8,7 @@ using System.Collections.Generic;
 public partial class PosePreview : Control
 {
 	private const string PreviewUrl = "http://127.0.0.1:5007/preview.jpg";
-	private const float RefreshSeconds = 0.2f;
+	private const float RefreshSeconds = 1.0f / 24.0f;
 	private const float HeaderHeight = 24.0f;
 
 	private readonly List<(Rect2 Rect, string Label, Color Color)> _boxes = new();

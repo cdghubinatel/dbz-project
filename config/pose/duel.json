@@ -12,7 +12,9 @@
     1.0
   ],
   "duel_slots": "single",
-  "fps": 6,
+  "fps": 24,
   "duel_gesture_on_frames": 1,
-  "duel_gesture_off_frames": 2
+  "duel_gesture_off_frames": 2,
+  "pose_device": "cuda",
+  "config_version": 2
 }

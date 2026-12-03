@@ -218,7 +218,7 @@ class PoseService:
             return
         if time.monotonic() > self._preview_until:
             return
-        if now - self._preview_encoded_at < 1.0 / 8.0:
+        if now - self._preview_encoded_at < 1.0 / 30.0:
             return
 
         self._preview_encoded_at = now

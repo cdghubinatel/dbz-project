@@ -65,6 +65,9 @@ public partial class DuelHud : CanvasLayer
 		_hint.OffsetTop = 64;
 		_hint.OffsetBottom = 110;
 
+		_chargeA.Value = 0;
+		_chargeB.Value = 0;
+
 		_assistA = BuildAssist(root, false);
 		_assistB = BuildAssist(root, true);
 

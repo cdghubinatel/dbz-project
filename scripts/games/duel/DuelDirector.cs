@@ -23,6 +23,7 @@ public partial class DuelDirector : Node3D
 	private KamehamehaBeam _beam;
 
 	private double _clock;
+	private bool _started;
 	private double _phaseSince;
 	private int _hpA;
 	private int _hpB;
@@ -45,26 +46,50 @@ public partial class DuelDirector : Node3D
 		AddChild(new BackgroundMusic { Name = "BackgroundMusic" });
 
 		_flow = new DuelFlow("goku", "buu");
-		_flow.StartRound(0.0);
 		_phaseSince = 0.0;
 		_hpA = _flow.HpA;
 		_hpB = _flow.HpB;
 
-		_hud.SetCenter("KAMEHAMEHA!");
-		GD.Print("Duel: round iniciado.");
+		_hud.SetCenter("AGUARDANDO CÂMERA...");
+		_hud.SetHint("O duelo começa quando os jogadores forem detectados");
+		GD.Print("Duel: aguardando câmera.");
 	}
 
 	public override void _Process(double delta)
 	{
 		_clock += delta;
 
+		DuelPoseFrame frame = null;
+		_pose?.TryGetLatest(out frame);
+		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
+		_hud.UpdatePreview(frame, twoPlayers);
+
+		if (!_started)
+		{
+			_inputA.Update(frame, _clock);
+			_inputB.Update(frame, _clock);
+			UpdateAssist();
+
+			bool keyboard = _inputA is KeyboardDuelistInput;
+
+			if (!DuelReadiness.CanStart(frame, twoPlayers, _autoplay, keyboard))
+			{
+				_hud.SetCenter("AGUARDANDO CÂMERA...");
+				return;
+			}
+
+			_started = true;
+			_flow.StartRound(_clock);
+			_phaseSince = _clock;
+			_hpA = _flow.HpA;
+			_hpB = _flow.HpB;
+			GD.Print("Duel: câmera pronta; round iniciado.");
+			_hud.SetHint("");
+		}
+
 		DuelPhase before = _flow.Phase;
 		_flow.Tick(_clock);
 		HandlePhaseChange(before);
-
-		DuelPoseFrame frame = null;
-		_pose?.TryGetLatest(out frame);
-		_hud.UpdatePreview(frame, GameSettings.DuelMode == "2p" && !_autoplay);
 
 		_inputA.Update(frame, _clock);
 		_inputB.Update(frame, _clock);

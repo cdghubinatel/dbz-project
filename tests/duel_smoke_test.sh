@@ -16,7 +16,7 @@ DUEL_AUTOPLAY=1 "$GODOT_BIN" \
   --quit-after 6000 \
   2>&1 | tee "$LOG"
 
-grep -q "Duel: round iniciado" "$LOG"
+grep -q "round iniciado" "$LOG"
 grep -qE "Duel: dano em .* HP ([0-9]|[1-9][0-9])\.$" "$LOG"
 grep -q "Duel: resultado" "$LOG"
 

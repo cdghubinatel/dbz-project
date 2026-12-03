@@ -80,6 +80,22 @@ public partial class PoseServiceManager : Node
 				RedirectStandardError = true,
 			};
 
+			string nvidiaLibs = BuildNvidiaLibraryPath(_projectRoot);
+
+			if (!string.IsNullOrEmpty(nvidiaLibs))
+			{
+				string current = startInfo.Environment.TryGetValue(
+					"LD_LIBRARY_PATH",
+					out string existing
+				)
+					? existing
+					: "";
+
+				startInfo.Environment["LD_LIBRARY_PATH"] = string.IsNullOrEmpty(current)
+					? nvidiaLibs
+					: $"{nvidiaLibs}:{current}";
+			}
+
 			_poseProcess = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
 			_poseProcess.OutputDataReceived += OnOutputReceived;
 			_poseProcess.ErrorDataReceived += OnErrorReceived;
@@ -102,6 +118,34 @@ public partial class PoseServiceManager : Node
 		{
 			GD.PrintErr($"PoseServiceManager: erro ao iniciar serviço: {ex.Message}");
 		}
+	}
+
+	private static string BuildNvidiaLibraryPath(string projectRoot)
+	{
+		string libRoot = Path.Combine(projectRoot, ".venv", "lib");
+
+		if (!Directory.Exists(libRoot))
+			return "";
+
+		var directories = new System.Collections.Generic.List<string>();
+
+		foreach (string pythonDir in Directory.GetDirectories(libRoot, "python*"))
+		{
+			string nvidia = Path.Combine(pythonDir, "site-packages", "nvidia");
+
+			if (!Directory.Exists(nvidia))
+				continue;
+
+			foreach (string package in Directory.GetDirectories(nvidia))
+			{
+				string lib = Path.Combine(package, "lib");
+
+				if (Directory.Exists(lib))
+					directories.Add(lib);
+			}
+		}
+
+		return string.Join(":", directories);
 	}
 
 	private bool IsCommandAvailable(string command)

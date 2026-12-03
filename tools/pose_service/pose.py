@@ -8,6 +8,7 @@ as pessoas do frame, estima 17 keypoints COCO e aplica a regra geométrica de
 
 from __future__ import annotations
 
+import sys
 from statistics import mean
 from typing import Any, Sequence
 
@@ -154,10 +155,29 @@ class PoseDetector:
                 to_openpose=False,
             )
         except Exception as error:
-            raise DetectorError(
-                f"Falha ao iniciar o modelo de pose ({config.pose_mode}/"
-                f"{config.pose_device}): {error}"
-            ) from error
+            if config.pose_device != "cpu":
+                # GPU indisponível (driver/runtime): cai para CPU em vez de morrer.
+                print(
+                    f"pose_service: GPU indisponível ({error}); usando CPU.",
+                    file=sys.stderr,
+                )
+                try:
+                    self._body = Body(
+                        mode=config.pose_mode,
+                        backend="onnxruntime",
+                        device="cpu",
+                        to_openpose=False,
+                    )
+                except Exception as cpu_error:
+                    raise DetectorError(
+                        f"Falha ao iniciar o modelo de pose ({config.pose_mode}/cpu): "
+                        f"{cpu_error}"
+                    ) from cpu_error
+            else:
+                raise DetectorError(
+                    f"Falha ao iniciar o modelo de pose ({config.pose_mode}/"
+                    f"{config.pose_device}): {error}"
+                ) from error
 
     def detect(self, frame: Any, now: float) -> list[Detection]:
         if frame is None:
