@@ -65,9 +65,12 @@ public partial class Duelist : Node3D
 
 		if (Model != null)
 		{
-			Model.Scale = Vector3.One * scale;
+			// Multiplica a escala de importação (o Goku vem com 0.1 no nó raiz).
+			Model.Scale *= Vector3.One * scale;
 			Model.Position += new Vector3(0.0f, groundOffset, 0.0f);
 		}
+
+		GD.Print($"Duel: {Id} escala={Model?.Scale} offset={Model?.Position.Y:0.00}.");
 
 		Height = height;
 		ChestHeight = height * 0.62f;
