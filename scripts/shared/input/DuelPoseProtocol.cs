@@ -52,6 +52,9 @@ public sealed class DuelPoseFrame
 	[JsonPropertyName("fps")]
 	public float Fps { get; set; }
 
+	[JsonPropertyName("session")]
+	public string Session { get; set; } = "";
+
 	[JsonPropertyName("people")]
 	public List<DuelPerson> People { get; set; } = new();
 }

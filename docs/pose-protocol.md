@@ -43,6 +43,7 @@ apenas o estado estabilizado descrito aqui.
 | Campo | Tipo | Descrição |
 |---|---|---|
 | `fps` | float | FPS de inferência do serviço. |
+| `session` | string | Token de sessão opcional; o jogo só aceita pacotes com o token que ele mesmo gerou. |
 | `people` | array | Tracks individuais para debug/overlay futuro. |
 
 `raised` deve ser sempre menor ou igual a `detected`. O jogo também faz esse
@@ -325,6 +326,14 @@ a tela de resultado.
 
 O serviço deve processar tudo localmente, não gravar frames e não enviar
 imagens para a rede. Apenas contagens e tracks anônimos trafegam no UDP local.
+
+## Sessão e isolamento
+
+A porta **5005 aceita pacotes de qualquer processo local**. Para o duelo, o jogo
+gera um `session` aleatório e passa `--session-token` ao serviço; pacotes com
+token diferente são descartados. Replays externos precisam do mesmo token
+(`DUEL_SESSION_TOKEN`). Sem isso, um serviço de teste esquecido pode dirigir a
+partida — foi exatamente o que aconteceu em desenvolvimento.
 
 ## Versão 2: gesto de duelo
 

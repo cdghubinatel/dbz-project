@@ -545,7 +545,7 @@ O `GameUI` foi reconstruído em código como um HUD moderno inspirado em scouter
 - **Painel de ki** com moldura angular, poder de luta dinâmico (`1.000` → `9.999`), barra segmentada com gradiente, brilho, varredura de luz e pulso ao ganhar energia.
 - **Sete Esferas do Dragão** desenhadas em tempo real: cada esfera acende com estrelas próprias conforme a Genki Dama carrega.
 - **Rastreador de missão** que acompanha a fase da sequência (chegada, discurso, carregamento, confronto, ataque e impacto) com etapas em losangos.
-- **Prompt contextual** no rodapé, com o comando `+` pulsando durante o carregamento.
+- **Legendas das falas** exibidas na Central de notificações, no topo, acima dos avisos de marcos e mudanças de fase.
 - **Avisos (toasts)** para marcos de 25%, 50%, 75% e 100%, primeira mão levantada e mudanças de fase.
 - **Feedback de gameplay**: contador de aliados com animação, taxa de ki por segundo (`KI/s`) e números flutuantes `+N` / `-N`.
 - **Sensor de ki**: painel no canto inferior direito com status da fonte (`ONLINE`, `AQUECENDO`, `SINAL INSTÁVEL`, `OFFLINE`), pessoas detectadas, pessoas com as mãos levantadas, participação e o que falta para liberar o cadeado de 100%.

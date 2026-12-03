@@ -337,13 +337,13 @@ public partial class DuelDirector : Node3D
 
 		if (id == "goku")
 		{
-			duelist.Configure(0.9143f, 0.0f);
+			duelist.Configure(0.9143f, 0.0f, 6.44f);
 		}
 		else
 		{
 			// Mesma escala usada no Genki Dama (Main.tscn), onde Buu e Goku
 			// aparecem proporcionais.
-			duelist.Configure(38.0f, 0.0f);
+			duelist.Configure(38.0f, 0.0f, 5.27f);
 			duelist.ShowChargeOrb(false);
 		}
 
@@ -371,6 +371,10 @@ public partial class DuelDirector : Node3D
 		}
 
 		bool noService = OS.GetEnvironment("DUEL_NO_SERVICE") == "1";
+		string sessionToken = OS.GetEnvironment("DUEL_SESSION_TOKEN");
+
+		if (string.IsNullOrEmpty(sessionToken))
+			sessionToken = System.Guid.NewGuid().ToString("N");
 
 		if (noService)
 		{
@@ -386,13 +390,20 @@ public partial class DuelDirector : Node3D
 				AutoStart = true,
 				AutoStop = true,
 				StartupDelaySeconds = 1.0f,
-				PoseServiceArgs = $"{GameCatalog.BuildPoseArgs(entry)} --duel-slots {slots} --control-port 5007",
+				PoseServiceArgs =
+				$"{GameCatalog.BuildPoseArgs(entry)} --duel-slots {slots}"
+				+ $" --control-port 5007 --session-token {sessionToken}",
 			};
 
 			AddChild(manager);
 		}
 
-		_pose = new DuelPoseSource { Name = "DuelPoseSource" };
+		_pose = new DuelPoseSource
+		{
+			Name = "DuelPoseSource",
+			SessionToken = sessionToken,
+		};
+
 		AddChild(_pose);
 		_hud?.SetPreviewEnabled(true);
 

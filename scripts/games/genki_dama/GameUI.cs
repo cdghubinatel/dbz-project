@@ -149,7 +149,6 @@ public partial class GameUI : CanvasLayer
 	private Label _rateLabel;
 	private Label _objectiveLabel;
 	private Label _stepLabel;
-	private Label _promptLabel;
 	private VBoxContainer _toastBox;
 	private Label _sensorStatusValue;
 	private Label _sensorDetectedValue;
@@ -185,10 +184,8 @@ public partial class GameUI : CanvasLayer
 	private int _peakCount;
 	private float _resultCountdown;
 	private bool _resultReturning;
-	private string _lastPrompt = string.Empty;
 	private float _lastEnergy = -1.0f;
 	private int _lastCount = -1;
-	private float _time;
 
 	public override void _Ready()
 	{
@@ -283,7 +280,6 @@ public partial class GameUI : CanvasLayer
 			_resultOverlay.Visible = false;
 
 		UpdateMission();
-		UpdatePrompt(_energyManager?.GetCurrentEnergy() ?? 0.0f);
 	}
 
 	private float _subtitleHideTimer = 0.0f;
@@ -432,7 +428,6 @@ public partial class GameUI : CanvasLayer
 	public override void _Process(double delta)
 	{
 		float dt = (float)delta;
-		_time += dt;
 
 		// Subtitle hide timer
 		if (_subtitleHideTimer > 0.0f)
@@ -482,7 +477,6 @@ public partial class GameUI : CanvasLayer
 		UpdateSensor();
 		CheckMilestones(energy);
 		UpdateMission();
-		UpdatePrompt(energy);
 	}
 
 	private EnergyManager FindEnergyManager()
@@ -521,9 +515,8 @@ public partial class GameUI : CanvasLayer
 		BuildMissionPanel();
 		BuildSensorPanel();
 		BuildHints();
-		BuildPrompt();
-		BuildSubtitleLabel();
 		BuildToastArea();
+		BuildSubtitleLabel();
 		BuildResultOverlay();
 	}
 
@@ -985,34 +978,6 @@ public partial class GameUI : CanvasLayer
 		panel.Visible = GameSettings.SelectedInputMode != InputMode.Camera;
 	}
 
-	private void BuildPrompt()
-	{
-		_promptLabel = new Label
-		{
-			Name = "ContextPrompt",
-			Text = string.Empty,
-			Visible = false,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center,
-			MouseFilter = Control.MouseFilterEnum.Ignore,
-			AnchorLeft = 0.5f,
-			AnchorRight = 0.5f,
-			AnchorTop = 1.0f,
-			AnchorBottom = 1.0f,
-			OffsetLeft = -480.0f,
-			OffsetRight = 480.0f,
-			OffsetTop = -168.0f,
-			OffsetBottom = -118.0f,
-		};
-
-		_promptLabel.AddThemeFontSizeOverride("font_size", 24);
-		_promptLabel.AddThemeColorOverride("font_color", GoldSoft);
-		_promptLabel.AddThemeColorOverride("font_outline_color", new Color(0.0f, 0.0f, 0.0f, 0.92f));
-		_promptLabel.AddThemeConstantOverride("outline_size", 8);
-
-		_root.AddChild(_promptLabel);
-	}
-
 	private void BuildSubtitleLabel()
 	{
 		_subtitleLabel = new Label
@@ -1023,16 +988,10 @@ public partial class GameUI : CanvasLayer
 			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
 			MouseFilter = Control.MouseFilterEnum.Ignore,
-			AnchorLeft = 0.5f,
-			AnchorRight = 0.5f,
-			AnchorTop = 1.0f,
-			AnchorBottom = 1.0f,
-			OffsetLeft = -450.0f,
-			OffsetRight = 450.0f,
-			OffsetTop = -420.0f,
-			OffsetBottom = -320.0f,
 			AutowrapMode = TextServer.AutowrapMode.WordSmart,
 		};
+
+		_subtitleLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
 		_subtitleLabel.AddThemeFontSizeOverride("font_size", 20);
 		_subtitleLabel.AddThemeColorOverride("font_color", Text);
@@ -1056,8 +1015,9 @@ public partial class GameUI : CanvasLayer
 			ContentMarginBottom = 12,
 		});
 
-		_root.AddChild(_subtitleLabel);
-		// Ensure subtitle is on top of result overlay
+		// A legenda entra como o primeiro item da Central de notificações,
+		// no topo do HUD, e os avisos aparecem abaixo dela.
+		_toastBox.AddChild(_subtitleLabel);
 		_subtitleLabel.ZIndex = 100;
 	}
 
@@ -1414,93 +1374,6 @@ public partial class GameUI : CanvasLayer
 			BattlePhase.Finished => ("PAZ RESTAURADA", 6, "PAZ RESTAURADA", Cyan),
 			_ => ("PREPARE-SE", 0, string.Empty, Gold),
 		};
-	}
-
-	private void UpdatePrompt(float energy)
-	{
-		BattlePhase phase = _main?.Phase ?? BattlePhase.Idle;
-		string text;
-		Color color;
-
-		switch (phase)
-		{
-			case BattlePhase.Charging:
-				if (_energyManager != null && !_energyManager.SourceUsable)
-				{
-					text = _energyManager.SourceStatus == RaisedPersonSourceStatus.Offline
-						? "SENSOR OFFLINE  //  VERIFIQUE A CÂMERA"
-						: "SENSOR INSTÁVEL  //  AGUARDE O SINAL";
-					color = _energyManager.SourceStatus == RaisedPersonSourceStatus.Offline
-						? Danger
-						: new Color("ff9a3c");
-				}
-				else if (energy >= (_energyManager?.ReadyThreshold ?? 0.995f))
-				{
-					text = "ENERGIA MÁXIMA  //  GENKI DAMA PRONTA";
-					color = Colors.White;
-				}
-				else if (_energyManager != null &&
-					_energyManager.ParticipationGateEnabled &&
-					!_energyManager.GateUnlocked &&
-					_energyManager.MissingPeople > 0)
-				{
-					int missing = _energyManager.MissingPeople;
-					text = $"FALTAM {missing} {PeopleWord(missing)}  //  CHAME MAIS ALIADOS";
-					color = Danger;
-				}
-				else if (_energyManager != null &&
-					_energyManager.ParticipationGateEnabled &&
-					!_energyManager.GateUnlocked &&
-					_energyManager.MissingRaised > 0)
-				{
-					int missing = _energyManager.MissingRaised;
-					text = $"FALTAM {missing} {PeopleWord(missing)} COM AS MÃOS  //  LIBERE A GENKI DAMA";
-					color = Gold;
-				}
-				else
-				{
-					text = "+  LEVANTE AS MÃOS  //  DOE ENERGIA";
-					color = GoldSoft;
-				}
-
-				break;
-
-			case BattlePhase.Confrontation:
-				text = "GENKI DAMA CARREGADA  //  AGUARDE O COMANDO";
-				color = GoldSoft;
-				break;
-
-			case BattlePhase.Attack:
-				text = "GENKI DAMA LANÇADA!";
-				color = Cyan;
-				break;
-
-			default:
-				text = string.Empty;
-				color = GoldSoft;
-				break;
-		}
-
-		bool visible = text.Length > 0;
-
-		if (_promptLabel.Visible != visible)
-			_promptLabel.Visible = visible;
-
-		if (!visible)
-		{
-			_lastPrompt = string.Empty;
-			return;
-		}
-
-		if (text != _lastPrompt)
-		{
-			_lastPrompt = text;
-			_promptLabel.Text = text;
-			_promptLabel.AddThemeColorOverride("font_color", color);
-		}
-
-		float pulse = 0.68f + 0.32f * (0.5f + 0.5f * Mathf.Sin(_time * 4.5f));
-		_promptLabel.Modulate = new Color(1.0f, 1.0f, 1.0f, pulse);
 	}
 
 	// --- Feedback ----------------------------------------------------

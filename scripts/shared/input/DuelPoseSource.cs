@@ -15,6 +15,7 @@ public partial class DuelPoseSource : Node
 	[Export] public string ListenAddress = "127.0.0.1";
 	[Export] public int ListenPort = 5005;
 	[Export] public float StaleAfterSeconds = 1.0f;
+	[Export] public string SessionToken = "";
 
 	[Signal]
 	public delegate void FrameReceivedEventHandler();
@@ -34,6 +35,7 @@ public partial class DuelPoseSource : Node
 	private bool _hasPacket;
 	private bool _loggedUnsupportedVersion;
 	private int _receiveErrors;
+	private bool _loggedBadSession;
 
 	public override void _Ready()
 	{
@@ -113,6 +115,22 @@ public partial class DuelPoseSource : Node
 				DuelPoseFrame frame = DuelPoseProtocol.Parse(
 					System.Text.Encoding.UTF8.GetString(data)
 				);
+
+				if (
+					!string.IsNullOrEmpty(SessionToken)
+					&& frame.Session != SessionToken
+				)
+				{
+					if (!_loggedBadSession)
+					{
+						_loggedBadSession = true;
+						GD.PrintErr(
+							"DuelPose: pacote de outra sessão ignorado (token divergente)."
+						);
+					}
+
+					continue;
+				}
 
 				if (!DuelPoseProtocol.IsSupported(frame.Version))
 				{

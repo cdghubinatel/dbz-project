@@ -96,6 +96,10 @@ DUEL_AUTOPLAY=1 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable
   --headless --path . scenes/games/duel/Duel.tscn --quit-after 6000
 ```
 
+Um replay externo precisa usar o **mesmo token de sessão** do jogo
+(`DUEL_SESSION_TOKEN`); sem ele, os pacotes são ignorados. Nunca rode o replay
+contínuo enquanto o jogo estiver aberto: a porta 5005 é compartilhada.
+
 O script `tests/duel_smoke_test.sh` faz exatamente isso e verifica round, dano e
 resultado.
 

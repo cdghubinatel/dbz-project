@@ -189,7 +189,13 @@ class PoseService:
         self.status = status
         self.seq += 1
 
-        protocol_frame = make_frame(self.seq, status, snapshot, self._fps)
+        protocol_frame = make_frame(
+            self.seq,
+            status,
+            snapshot,
+            self._fps,
+            session=self.config.session_token,
+        )
         self.sender.send(protocol_frame)
         self.frames_sent += 1
         self.last_frame = protocol_frame

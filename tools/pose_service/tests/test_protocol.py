@@ -35,6 +35,13 @@ class ProtocolTests(unittest.TestCase):
         payload = ProtocolFrame(seq=1, status="ok", detected=4, raised=9, fps=10).payload()
         self.assertEqual(payload["raised"], 4)
 
+    def test_session_token_is_published_when_set(self) -> None:
+        payload = ProtocolFrame(
+            seq=1, status="ok", detected=1, raised=0, fps=10, session="abc123"
+        ).payload()
+
+        self.assertEqual(payload["session"], "abc123")
+
     def test_negative_and_invalid_values_are_sanitized(self) -> None:
         payload = ProtocolFrame(
             seq=-1,

@@ -71,6 +71,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     operation = parser.add_argument_group("operação")
     operation.add_argument("--warmup", type=int)
+    operation.add_argument("--session-token", help="Token de sessão exigido pelo jogo.")
     operation.add_argument("--no-people", dest="include_people", action="store_false", default=None)
     operation.add_argument("--preview", action="store_true", default=None)
     operation.add_argument("--quiet", action="store_true", default=None)
@@ -140,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         "duel_fire_hold_seconds": args.duel_fire_hold,
         "duel_min_charge": args.duel_min_charge,
         "warmup_frames": args.warmup,
+        "session_token": args.session_token,
         "include_people": args.include_people,
         "preview": args.preview,
         "quiet": args.quiet,

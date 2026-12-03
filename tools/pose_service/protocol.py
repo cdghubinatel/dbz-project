@@ -21,6 +21,7 @@ class ProtocolFrame:
     raised: int
     fps: float
     people: Sequence[TrackView] = field(default_factory=tuple)
+    session: str = ""
 
     def payload(self, include_people: bool = True) -> dict:
         status = self.status if self.status in VALID_STATUS else "ok"
@@ -35,6 +36,9 @@ class ProtocolFrame:
             "raised": raised,
             "fps": round(max(0.0, float(self.fps)), 2),
         }
+
+        if self.session:
+            data["session"] = self.session
 
         if include_people:
             data["people"] = [person.to_payload() for person in self.people]
@@ -86,6 +90,7 @@ def make_frame(
     status: str,
     snapshot: Snapshot,
     fps: float,
+    session: str = "",
 ) -> ProtocolFrame:
     return ProtocolFrame(
         seq=seq,
@@ -94,4 +99,5 @@ def make_frame(
         raised=snapshot.raised,
         fps=fps,
         people=snapshot.people,
+        session=session,
     )
