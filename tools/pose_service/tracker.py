@@ -226,7 +226,9 @@ class Tracker:
                 confidence=track.confidence,
                 slot=slots.get(track.id),
                 gesture=track.gesture.gesture if track.gesture is not None else None,
-                charge=track.gesture.charge if track.gesture is not None else None,
+                charge=(
+                    track.gesture.published_charge if track.gesture is not None else None
+                ),
                 fire_seq=track.gesture.fire_seq if track.gesture is not None else None,
             )
             for track in active

@@ -71,6 +71,7 @@ public sealed class PoseDuelistInput : IDuelistInput
 		if (person.FireSeq == _lastFireSeq)
 			return;
 
+
 		_lastFireSeq = person.FireSeq;
 		_pending = true;
 		_pendingCharge = person.Charge;

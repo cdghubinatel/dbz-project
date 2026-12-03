@@ -217,8 +217,17 @@ class PoseService:
 
         self._preview_encoded_at = now
         try:
+            height, width = frame.shape[:2]
+            small = frame
+
+            if width > 320:
+                small = cv2.resize(
+                    frame, (320, max(1, int(height * 320 / width))),
+                    interpolation=cv2.INTER_AREA,
+                )
+
             ok, buffer = cv2.imencode(
-                ".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70]
+                ".jpg", small, [int(cv2.IMWRITE_JPEG_QUALITY), 60]
             )
             if ok:
                 self._preview_jpeg = buffer.tobytes()

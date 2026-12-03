@@ -7,7 +7,7 @@ using System.Collections.Generic;
 /// </summary>
 public partial class PosePreview : Control
 {
-	private const string PreviewUrl = "http://127.0.0.1:5006/preview.jpg";
+	private const string PreviewUrl = "http://127.0.0.1:5007/preview.jpg";
 	private const float RefreshSeconds = 0.2f;
 	private const float HeaderHeight = 24.0f;
 
@@ -17,6 +17,9 @@ public partial class PosePreview : Control
 	private Texture2D _feed;
 	private float _elapsed;
 	private bool _busy;
+	private bool _enabled;
+	private int _failures;
+	private float _backoffUntil;
 
 	public override void _Ready()
 	{
@@ -27,18 +30,34 @@ public partial class PosePreview : Control
 		_http.RequestCompleted += OnRequestCompleted;
 	}
 
+	public void SetEnabled(bool enabled)
+	{
+		_enabled = enabled;
+		_failures = 0;
+		_backoffUntil = 0.0f;
+	}
+
 	public override void _Process(double delta)
 	{
 		_elapsed += (float)delta;
 
-		if (_busy || _elapsed < RefreshSeconds)
+		if (!_enabled || _busy || _elapsed < RefreshSeconds || _elapsed < _backoffUntil)
 			return;
 
 		_elapsed = 0.0f;
 		_busy = true;
 
 		if (_http.Request(PreviewUrl) != Error.Ok)
+		{
 			_busy = false;
+			RegisterFailure();
+		}
+	}
+
+	private void RegisterFailure()
+	{
+		_failures++;
+		_backoffUntil = _elapsed + Mathf.Min(2.0f, 0.4f * _failures);
 	}
 
 	private void OnRequestCompleted(
@@ -51,7 +70,12 @@ public partial class PosePreview : Control
 		_busy = false;
 
 		if (result != (long)HttpRequest.Result.Success || responseCode != 200 || body.Length == 0)
+		{
+			RegisterFailure();
 			return;
+		}
+
+		_failures = 0;
 
 		Image image = new();
 

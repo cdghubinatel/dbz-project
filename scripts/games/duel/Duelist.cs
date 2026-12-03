@@ -61,10 +61,13 @@ public partial class Duelist : Node3D
 	/// </summary>
 	public void Configure(float scale, float groundOffset, float height = 3.2f)
 	{
-		Scale = Vector3.One * scale;
+		Scale = Vector3.One;
 
 		if (Model != null)
+		{
+			Model.Scale = Vector3.One * scale;
 			Model.Position += new Vector3(0.0f, groundOffset, 0.0f);
+		}
 
 		Height = height;
 		ChestHeight = height * 0.62f;

@@ -84,6 +84,8 @@ public partial class DuelHud : CanvasLayer
 		root.AddChild(_preview);
 	}
 
+	public void SetPreviewEnabled(bool enabled) => _preview?.SetEnabled(enabled);
+
 	public void UpdatePreview(DuelPoseFrame frame, bool twoPlayers)
 	{
 		_preview?.SetFrame(frame, twoPlayers);

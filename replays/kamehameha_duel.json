@@ -1,9 +1,9 @@
 [
   {"time": 0.0, "detected": 2, "raised": 0, "people": [{}, {}]},
   {"time": 0.4, "detected": 2, "raised": 0, "people": [{"hands_together": true}, {"hands_together": true}]},
-  {"time": 2.6, "detected": 2, "raised": 0, "people": [{"hands_together": true}, {"hands_together": true}]},
-  {"time": 2.7, "detected": 2, "raised": 0, "people": [{"arms_extended": true}, {"arms_extended": true}]},
-  {"time": 3.1, "detected": 2, "raised": 0, "people": [{"arms_extended": true}, {"arms_extended": true}]},
-  {"time": 3.2, "detected": 2, "raised": 0, "people": [{"hands_together": true}, {"arms_extended": true}]},
-  {"time": 5.0, "detected": 2, "raised": 0, "people": [{}, {}]}
+  {"time": 3.0, "detected": 2, "raised": 0, "people": [{"hands_together": true}, {"hands_together": true}]},
+  {"time": 3.5, "detected": 2, "raised": 0, "people": [{"arms_extended": true}, {"arms_extended": true}]},
+  {"time": 4.3, "detected": 2, "raised": 0, "people": [{"arms_extended": true}, {"arms_extended": true}]},
+  {"time": 4.6, "detected": 2, "raised": 0, "people": [{}, {}]},
+  {"time": 6.0, "detected": 2, "raised": 0, "people": [{}, {}]}
 ]

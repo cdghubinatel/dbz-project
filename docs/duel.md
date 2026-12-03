@@ -18,6 +18,8 @@ O modo fica salvo em `user://settings.cfg` (`[games] duel_mode`).
 
 - **Carga:** mãos juntas na altura do quadril, braços dobrados.
 - **Disparo:** braços estendidos à frente, mãos separadas, na altura do peito.
+  Também vale levantar as duas mãos acima dos ombros e afastá-las — o gesto
+  funciona mesmo com os braços vindo na direção da câmera.
 
 A carga sobe enquanto você mantém a pose (2 s para 100%) e decai ao soltar. O
 serviço publica `slot`, `gesture`, `charge` e `fire_seq`; o Godot só reage à
@@ -30,7 +32,8 @@ recuperação. A HUD mostra "FIZZLE!".
 
 - Orbe de carga cresce no ponto de disparo; o Goku entra na animação de carga e o
   Kid Buu assume uma pose procedural de braços recolhidos.
-- O feixe é um cilindro emissivo com partículas, ~0,8 s, com espessura pela carga.
+- O feixe tem núcleo e halo aditivo, partículas, luz e clarão na origem, ~0,8 s,
+  com espessura pela carga.
 - Cada personagem tem uma etiqueta flutuante (P1/VOCÊ, P2/CPU) para identificar
   quem é quem no enquadramento.
 - O painel **CÂMERA DE POSE** mostra a imagem real da câmera (JPEG servido por

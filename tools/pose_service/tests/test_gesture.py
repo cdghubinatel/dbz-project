@@ -69,6 +69,16 @@ class GestureGeometryTests(unittest.TestCase):
         )
         self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "idle")
 
+    def test_hands_high_with_forward_arms_fires(self) -> None:
+        keypoints, scores = pose(
+            left_elbow=(0.42, 0.40),
+            right_elbow=(0.58, 0.40),
+            left_wrist=(0.36, 0.30),
+            right_wrist=(0.64, 0.30),
+        )
+
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
     def test_missing_keypoints_are_idle(self) -> None:
         keypoints = [(0.0, 0.0) for _ in range(17)]
         scores = [0.0 for _ in range(17)]

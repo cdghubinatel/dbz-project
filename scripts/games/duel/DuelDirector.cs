@@ -154,6 +154,7 @@ public partial class DuelDirector : Node3D
 		if (!input.TryConsumeFire(out float charge, out bool fizzle))
 			return;
 
+
 		if (fizzle)
 		{
 			_flow.RegisterFire(new FireEvent(duelistId, charge, _clock, true));
@@ -315,6 +316,8 @@ public partial class DuelDirector : Node3D
 		_goku = SpawnFighter("goku", GokuScene, new Vector3(-2.8f, 0.0f, 0.0f));
 		_buu = SpawnFighter("buu", BuuScene, new Vector3(2.8f, 0.0f, 0.0f));
 
+
+
 		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
 		_goku.SetNameTag(twoPlayers ? "P1  •  GOKU" : "VOCÊ  •  GOKU", new Color(0.4f, 0.85f, 1.0f));
 		_buu.SetNameTag(twoPlayers ? "P2  •  KID BUU" : "CPU  •  KID BUU", new Color(1.0f, 0.45f, 0.45f));
@@ -335,7 +338,7 @@ public partial class DuelDirector : Node3D
 		else
 			duelist.Configure(1.6f, 1.0f);
 
-		duelist.RotationDegrees = new Vector3(0.0f, id == "goku" ? 90.0f : -90.0f, 0.0f);
+		duelist.RotationDegrees = Vector3.Zero;
 
 		return duelist;
 	}
@@ -358,21 +361,31 @@ public partial class DuelDirector : Node3D
 			return;
 		}
 
-		GameCatalogEntry entry = GameCatalog.Find("duel");
-		string slots = twoPlayers ? "left_right" : "single";
-		PoseServiceManager manager = new()
-		{
-			Name = "PoseServiceManager",
-			AutoStart = true,
-			AutoStop = true,
-			StartupDelaySeconds = 1.0f,
-			PoseServiceArgs = $"{GameCatalog.BuildPoseArgs(entry)} --duel-slots {slots}",
-		};
+		bool noService = OS.GetEnvironment("DUEL_NO_SERVICE") == "1";
 
-		AddChild(manager);
+		if (noService)
+		{
+			GD.Print("Duel: serviço interno desativado (DUEL_NO_SERVICE=1).");
+		}
+		else
+		{
+			GameCatalogEntry entry = GameCatalog.Find("duel");
+			string slots = twoPlayers ? "left_right" : "single";
+			PoseServiceManager manager = new()
+			{
+				Name = "PoseServiceManager",
+				AutoStart = true,
+				AutoStop = true,
+				StartupDelaySeconds = 1.0f,
+				PoseServiceArgs = $"{GameCatalog.BuildPoseArgs(entry)} --duel-slots {slots} --control-port 5007",
+			};
+
+			AddChild(manager);
+		}
 
 		_pose = new DuelPoseSource { Name = "DuelPoseSource" };
 		AddChild(_pose);
+		_hud?.SetPreviewEnabled(true);
 
 		bool keyboard = OS.GetEnvironment("DUEL_KEYS") == "1";
 

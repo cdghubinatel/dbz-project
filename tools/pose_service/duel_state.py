@@ -88,11 +88,15 @@ class GestureState:
 
         self.charge = 0.0
 
-    def to_payload(self) -> dict:
-        published = self._fired_charge if self.gesture == "firing" else self.charge
+    @property
+    def published_charge(self) -> float:
+        if self.gesture == "firing":
+            return self._fired_charge
+        return self.charge
 
+    def to_payload(self) -> dict:
         return {
             "gesture": self.gesture,
-            "charge": round(max(0.0, min(1.0, published)), 3),
+            "charge": round(max(0.0, min(1.0, self.published_charge)), 3),
             "fire_seq": int(self.fire_seq),
         }

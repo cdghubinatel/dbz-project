@@ -29,9 +29,11 @@ CHARGE_WRIST_SPREAD = 0.35
 CHARGE_ARM_REACH = 0.55
 CHARGE_HIP_MARGIN = 0.15
 FIRE_WRIST_SPREAD = 0.35
-FIRE_ARM_REACH = 0.55
+FIRE_ARM_REACH = 0.42
 FIRE_SHOULDER_MARGIN = 0.25
-FIRE_ELBOW_DEGREES = 150.0
+FIRE_ELBOW_DEGREES = 132.0
+FIRE_HANDS_HIGH = 0.05
+FIRE_HANDS_HIGH_SPREAD = 0.30
 HIP_FALLBACK = 0.35
 
 
@@ -171,6 +173,20 @@ def arms_extended(
     for wrist in (left_wrist, right_wrist):
         if not minimum_y <= wrist[1] <= maximum_y:
             return False
+
+    # Alternativa natural: as duas mãos acima dos ombros e afastadas, mesmo
+    # que os braços venham na direção da câmera (a distância 2D encolhe).
+    hands_high = (
+        left_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * person_height
+        and right_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * person_height
+    )
+
+    if (
+        hands_high
+        and _distance(left_wrist, right_wrist)
+        >= FIRE_HANDS_HIGH_SPREAD * person_height
+    ):
+        return True
 
     for shoulder_index, elbow_index, wrist_index in ARMS:
         shoulder = _point(keypoints, scores, shoulder_index, threshold)

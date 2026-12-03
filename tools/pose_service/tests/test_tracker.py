@@ -160,6 +160,23 @@ class DuelTrackerTests(unittest.TestCase):
         self.assertEqual(snapshot.people[0].gesture, "firing")
         self.assertEqual(snapshot.people[0].fire_seq, 1)
 
+    def test_fire_packet_keeps_used_charge(self) -> None:
+        tracker = self.make_duel_tracker()
+
+        for _ in range(4):
+            tracker.update(
+                [Detection(BOX, hands_together=True)], dt=0.5
+            )
+
+        for _ in range(2):
+            snapshot = tracker.update(
+                [Detection(BOX, arms_extended=True)], dt=0.05
+            )
+
+        person = snapshot.people[0]
+        self.assertEqual(person.fire_seq, 1)
+        self.assertGreaterEqual(person.charge, 0.9)
+
     def test_duel_off_keeps_slot_empty(self) -> None:
         tracker = Tracker(min_hits=1)
         snapshot = tracker.update([Detection(BOX)], dt=0.1)

@@ -33,6 +33,7 @@ public partial class DuelPoseSource : Node
 	private long _lastPacketMilliseconds;
 	private bool _hasPacket;
 	private bool _loggedUnsupportedVersion;
+	private int _receiveErrors;
 
 	public override void _Ready()
 	{
@@ -143,7 +144,10 @@ public partial class DuelPoseSource : Node
 			}
 			catch (Exception exception)
 			{
-				GD.PrintErr($"DuelPose: erro ao receber pacote: {exception.Message}");
+				_receiveErrors++;
+
+				if (_receiveErrors <= 3 || _receiveErrors % 100 == 0)
+					GD.PrintErr($"DuelPose: erro ao receber pacote ({_receiveErrors}): {exception.Message}");
 			}
 		}
 	}
