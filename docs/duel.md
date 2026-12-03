@@ -70,6 +70,15 @@ O duelo sobe o serviço com:
 --duel-slots left_right # 2 jogadores
 ```
 
+## Taxa da câmera
+
+O serviço tenta capturar em `fps` (6 no duelo) mas a taxa real depende do
+modelo: em CPU o RTMPose costuma rodar entre **2 e 4 fps**. O painel mostra
+`CÂMERA DE POSE // OK // 2.1 fps` e fica laranja abaixo de 5 fps.
+
+Por isso o duelo usa histerese curta (`duel_gesture_on_frames: 1`) — com 3
+frames a 2 fps seriam 1,5 s para o gesto contar.
+
 ## Teclas de desenvolvimento
 
 Sem câmera, `DUEL_KEYS=1` troca a entrada do jogador A pelo teclado:

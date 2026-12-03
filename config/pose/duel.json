@@ -11,5 +11,8 @@
     1.0,
     1.0
   ],
-  "duel_slots": "single"
+  "duel_slots": "single",
+  "fps": 6,
+  "duel_gesture_on_frames": 1,
+  "duel_gesture_off_frames": 2
 }

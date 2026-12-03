@@ -988,10 +988,16 @@ public partial class GameUI : CanvasLayer
 			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
 			MouseFilter = Control.MouseFilterEnum.Ignore,
+			AnchorLeft = 0.5f,
+			AnchorRight = 0.5f,
+			AnchorTop = 1.0f,
+			AnchorBottom = 1.0f,
+			OffsetLeft = -480.0f,
+			OffsetRight = 480.0f,
+			OffsetTop = -132.0f,
+			OffsetBottom = -32.0f,
 			AutowrapMode = TextServer.AutowrapMode.WordSmart,
 		};
-
-		_subtitleLabel.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
 		_subtitleLabel.AddThemeFontSizeOverride("font_size", 20);
 		_subtitleLabel.AddThemeColorOverride("font_color", Text);
@@ -1015,9 +1021,10 @@ public partial class GameUI : CanvasLayer
 			ContentMarginBottom = 12,
 		});
 
-		// A legenda entra como o primeiro item da Central de notificações,
-		// no topo do HUD, e os avisos aparecem abaixo dela.
-		_toastBox.AddChild(_subtitleLabel);
+		// A legenda fica na parte inferior da tela, alinhada pela base com
+		// o sensor de ki e os atalhos.
+		_root.AddChild(_subtitleLabel);
+		// Ensure subtitle is on top of result overlay
 		_subtitleLabel.ZIndex = 100;
 	}
 

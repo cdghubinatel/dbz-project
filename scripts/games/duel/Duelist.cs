@@ -70,13 +70,6 @@ public partial class Duelist : Node3D
 			Model.Scale *= Vector3.One * scale;
 			Model.Position += new Vector3(0.0f, groundOffset, 0.0f);
 
-			// Meshes com skin podem ter AABB degenerado depois da escala e ser
-			// descartados pelo culling. Uma caixa local generosa evita isso.
-			foreach (MeshInstance3D mesh in FindAll<MeshInstance3D>(Model))
-			{
-				if (!mesh.TopLevel)
-					mesh.CustomAabb = new Aabb(new Vector3(-3, -1, -3), new Vector3(6, 6, 6));
-			}
 		}
 
 		GD.Print($"Duel: {Id} escala={Model?.Scale} offset={Model?.Position.Y:0.00}.");

@@ -347,7 +347,11 @@ public partial class DuelDirector : Node3D
 			duelist.ShowChargeOrb(false);
 		}
 
-		duelist.RotationDegrees = Vector3.Zero;
+		duelist.RotationDegrees = new Vector3(
+			0.0f,
+			id == "goku" ? 90.0f : -90.0f,
+			0.0f
+		);
 
 		return duelist;
 	}

@@ -13,6 +13,7 @@ public partial class PosePreview : Control
 
 	private readonly List<(Rect2 Rect, string Label, Color Color)> _boxes = new();
 	private string _status = "SEM SINAL";
+	private float _fps;
 	private HttpRequest _http;
 	private Texture2D _feed;
 	private float _elapsed;
@@ -98,6 +99,7 @@ public partial class PosePreview : Control
 		}
 
 		_status = frame.Status?.ToUpperInvariant() ?? "OK";
+		_fps = frame.Fps;
 
 		foreach (DuelPerson person in frame.People)
 		{
@@ -137,11 +139,13 @@ public partial class PosePreview : Control
 		DrawString(
 			font,
 			new Vector2(10, 18),
-			$"CÂMERA DE POSE  //  {_status}",
+			$"CÂMERA DE POSE  //  {_status}  //  {_fps:0.0} fps",
 			HorizontalAlignment.Left,
 			-1,
 			14,
-			new Color(0.55f, 0.8f, 0.95f)
+			_fps > 0.0f && _fps < 5.0f
+				? new Color(1.0f, 0.55f, 0.35f)
+				: new Color(0.55f, 0.8f, 0.95f)
 		);
 
 		Rect2 video = VideoRect();
