@@ -42,6 +42,8 @@ public partial class DuelDirector : Node3D
 		_beam = new KamehamehaBeam { Name = "KamehamehaBeam" };
 		AddChild(_beam);
 
+		AddChild(new BackgroundMusic { Name = "BackgroundMusic" });
+
 		_flow = new DuelFlow("goku", "buu");
 		_flow.StartRound(0.0);
 		_phaseSince = 0.0;

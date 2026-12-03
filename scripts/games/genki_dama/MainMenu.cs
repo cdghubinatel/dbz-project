@@ -378,7 +378,7 @@ public partial class MainMenu : Control
 
 		BuildLogo(leftColumn);
 		BuildMenuButtons(leftColumn);
-		BuildDragonBallFooter(leftColumn);
+		BuildDragonBallFooter(this);
 
 		_orb = new MenuOrb
 		{
@@ -920,8 +920,14 @@ public partial class MainMenu : Control
 	{
 		VBoxContainer group = new VBoxContainer
 		{
-			Position = new Vector2(0.0f, 714.0f),
-			Size = new Vector2(420.0f, 82.0f),
+			AnchorLeft = 0.0f,
+			AnchorRight = 0.0f,
+			AnchorTop = 1.0f,
+			AnchorBottom = 1.0f,
+			OffsetLeft = 96.0f,
+			OffsetRight = 516.0f,
+			OffsetTop = -150.0f,
+			OffsetBottom = -68.0f,
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
 

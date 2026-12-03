@@ -77,6 +77,9 @@ class PoseService:
 
         self._fps = 0.0
         self._last_process_at: float | None = None
+        self._preview_jpeg: bytes = b""
+        self._preview_until = 0.0
+        self._preview_encoded_at = 0.0
         self._last_tracker_at: float | None = None
         self._started_at: float | None = None
         self._next_log_at = 0.0
@@ -157,6 +160,7 @@ class PoseService:
 
             detections = self.detector.detect(frame, now - self._started_at)
             snapshot = self.tracker.update(detections, dt=self._tracker_dt(now))
+            self._encode_preview(frame, now)
             detector_status = getattr(self.detector, "status", "ok")
             self.last_error = None
             self.valid_frames += 1
@@ -195,6 +199,31 @@ class PoseService:
 
         self._log_if_needed(now)
         return protocol_frame
+
+    def request_preview(self) -> None:
+        """Mantém o JPEG de preview atualizado pelos próximos segundos."""
+        self._preview_until = time.monotonic() + 3.0
+
+    def preview_bytes(self) -> bytes:
+        return self._preview_jpeg
+
+    def _encode_preview(self, frame: Any, now: float) -> None:
+        if frame is None or cv2 is None:
+            return
+        if time.monotonic() > self._preview_until:
+            return
+        if now - self._preview_encoded_at < 1.0 / 8.0:
+            return
+
+        self._preview_encoded_at = now
+        try:
+            ok, buffer = cv2.imencode(
+                ".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70]
+            )
+            if ok:
+                self._preview_jpeg = buffer.tobytes()
+        except Exception:
+            self._preview_jpeg = b""
 
     def _tracker_dt(self, now: float) -> float:
         if self._last_tracker_at is None:

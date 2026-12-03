@@ -3,6 +3,8 @@
 Jogo 1x1 do projeto DBZ. Você carrega o ki e dispara contra o Kid Buu — ou
 desafia outra pessoa no mesmo enquadramento.
 
+A trilha de fundo é a mesma do Genki Dama (`dbz_soundtrack.mp3`, em loop).
+
 ## Modos
 
 | Modo | Entrada | Como funciona |
@@ -31,6 +33,8 @@ recuperação. A HUD mostra "FIZZLE!".
 - O feixe é um cilindro emissivo com partículas, ~0,8 s, com espessura pela carga.
 - Cada personagem tem uma etiqueta flutuante (P1/VOCÊ, P2/CPU) para identificar
   quem é quem no enquadramento.
+- O painel **CÂMERA DE POSE** mostra a imagem real da câmera (JPEG servido por
+  `GET /preview.jpg` no serviço local) com as caixas de P1/P2 desenhadas por cima.
 - Um assistente na base da tela mostra o estado de cada jogador: "MÃOS JUNTAS NO
   QUADRIL", "CARREGANDO 47%", "ESTIQUE OS BRAÇOS PARA DISPARAR!" ou "ENTRE NO
   ENQUADRAMENTO".

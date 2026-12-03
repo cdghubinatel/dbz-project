@@ -167,6 +167,17 @@ def _make_handler(
                 self._send(200, _camera_payload(service))
                 return
 
+            if path == "/preview.jpg":
+                service.request_preview()
+                data = service.preview_bytes()
+
+                if not data:
+                    self._send(404, {"ok": False, "error": "preview indisponível"})
+                    return
+
+                self._send_bytes(200, "image/jpeg", data)
+                return
+
             self._send(404, {"ok": False, "error": f"rota desconhecida: {path}"})
 
         def do_POST(self) -> None:  # noqa: N802
@@ -324,6 +335,15 @@ def _make_handler(
                 return ipaddress.ip_address(host).is_loopback
             except ValueError:
                 return False
+
+        def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
 
         def _send(self, status: int, payload: dict[str, Any] | None) -> None:
             body = b""
