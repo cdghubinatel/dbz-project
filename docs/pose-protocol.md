@@ -347,6 +347,8 @@ O protocolo v2 é **aditivo**. Os campos do topo (`v`, `seq`, `status`,
 | `charge` | float | 0..1; carga corrente (volta a 0 depois do disparo). |
 | `fire_seq` | int | Incrementa a cada disparo válido; o jogo age na mudança. |
 | `fire_charge` | float | 0..1; carga do último disparo, mantida após o `firing` terminar para o jogo não perdê-la em câmeras lentas. |
+| `hands_together` | bool | Pose de carga detectada no frame (diagnóstico/treino). |
+| `arms_extended` | bool | Pose de disparo detectada no frame (diagnóstico/treino). |
 
 O cliente C# aceita `v` 1 e 2. Um frame v1 continua sendo lido como antes, e
 campos desconhecidos são ignorados — o Genki Dama não muda.

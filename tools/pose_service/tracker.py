@@ -76,6 +76,9 @@ class TrackView:
                 max(0.0, min(1.0, float(self.fire_charge))), 3
             )
 
+        data["hands_together"] = bool(self.hands_together)
+        data["arms_extended"] = bool(self.arms_extended)
+
         return data
 
 

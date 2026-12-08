@@ -199,6 +199,8 @@ class DuelTrackerTests(unittest.TestCase):
 
         self.assertTrue(person.hands_together)
         self.assertFalse(person.arms_extended)
+        self.assertIs(person.to_payload()["hands_together"], True)
+        self.assertIs(person.to_payload()["arms_extended"], False)
 
         snapshot = tracker.update(
             [Detection(BOX, hands_together=False, arms_extended=True)], dt=0.1

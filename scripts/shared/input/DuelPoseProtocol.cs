@@ -31,6 +31,12 @@ public sealed class DuelPerson
 	[JsonPropertyName("fire_charge")]
 	public float FireCharge { get; set; } = -1.0f;
 
+	[JsonPropertyName("hands_together")]
+	public bool HandsTogether { get; set; }
+
+	[JsonPropertyName("arms_extended")]
+	public bool ArmsExtended { get; set; }
+
 	[JsonPropertyName("conf")]
 	public float Confidence { get; set; }
 

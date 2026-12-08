@@ -99,6 +99,8 @@ class ProtocolV2Tests(unittest.TestCase):
                     charge=0.42,
                     fire_seq=3,
                     fire_charge=0.7,
+                    hands_together=True,
+                    arms_extended=False,
                 ),
                 TrackView(id=2, box=(0.6, 0.2, 0.9, 0.8), raised=False, confidence=0.8),
             ),
@@ -112,6 +114,8 @@ class ProtocolV2Tests(unittest.TestCase):
         self.assertAlmostEqual(payload["people"][0]["charge"], 0.42)
         self.assertEqual(payload["people"][0]["fire_seq"], 3)
         self.assertAlmostEqual(payload["people"][0]["fire_charge"], 0.7)
+        self.assertIs(payload["people"][0]["hands_together"], True)
+        self.assertIs(payload["people"][0]["arms_extended"], False)
         self.assertNotIn("slot", payload["people"][1])
 
 
