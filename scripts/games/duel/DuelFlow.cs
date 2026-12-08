@@ -26,6 +26,16 @@ public readonly record struct FireEvent(
 	bool Fizzle
 );
 
+public readonly record struct ClashEvent(
+	string DuelistA,
+	string DuelistB,
+	float ChargeA,
+	float ChargeB,
+	string WinnerId,
+	int Damage,
+	double StartedAt
+);
+
 /// <summary>
 /// Fluxo de round do duelo: contagem, luta, resolução de disparos e confronto,
 /// fim por K.O. ou tempo, melhor de 3 e morte súbita. Puro e testável.
@@ -33,6 +43,7 @@ public readonly record struct FireEvent(
 public sealed class DuelFlow
 {
 	public const double CountdownSeconds = 3.0;
+	public const double ClashSeconds = 0.9;
 	public const int MaxRounds = 3;
 
 	private readonly string _idA;
@@ -40,6 +51,8 @@ public sealed class DuelFlow
 	private readonly Dictionary<string, FireEvent> _pending = new();
 	private readonly Dictionary<string, double> _lastFireAt = new();
 	private double _lastFizzleAt = double.NegativeInfinity;
+	private ClashEvent? _pendingClash;
+	private bool _clashAvailable;
 
 	public DuelFlow(string idA, string idB)
 	{
@@ -56,6 +69,7 @@ public sealed class DuelFlow
 	public bool IsSuddenDeath { get; private set; }
 	public DuelRoundOutcome LastRound { get; private set; } = DuelRoundOutcome.None;
 	public DuelRoundReason LastRoundReason { get; private set; } = DuelRoundReason.None;
+	public bool ClashPending => _pendingClash.HasValue;
 
 	private double _countdownEndsAt;
 	private double _fightStartedAt;
@@ -69,6 +83,8 @@ public sealed class DuelFlow
 		_pending.Clear();
 		_lastFireAt.Clear();
 		_lastFizzleAt = double.NegativeInfinity;
+		_pendingClash = null;
+		_clashAvailable = false;
 		LastRound = DuelRoundOutcome.None;
 		LastRoundReason = DuelRoundReason.None;
 	}
@@ -92,9 +108,25 @@ public sealed class DuelFlow
 		if (Phase != DuelPhase.Fight)
 			return;
 
+		if (_pendingClash is ClashEvent clash && now - clash.StartedAt >= ClashSeconds)
+		{
+			_pendingClash = null;
+			_clashAvailable = false;
+
+			if (clash.Damage > 0)
+				ApplyDamage(OpponentOf(clash.WinnerId), clash.Damage);
+
+			if (Phase != DuelPhase.Fight)
+				return;
+		}
+
 		ResolvePending(now);
 
 		if (Phase != DuelPhase.Fight)
+			return;
+
+		// O confronto tem precedência sobre o tempo de round.
+		if (_pendingClash.HasValue)
 			return;
 
 		// Morte súbita só termina por dano; o tempo não decide.
@@ -104,7 +136,7 @@ public sealed class DuelFlow
 
 	public void RegisterFire(FireEvent fire)
 	{
-		if (Phase != DuelPhase.Fight)
+		if (Phase != DuelPhase.Fight || ClashPending)
 			return;
 
 		if (fire.Fizzle)
@@ -192,17 +224,49 @@ public sealed class DuelFlow
 
 			if (Math.Abs(a.AtSeconds - b.AtSeconds) <= DuelRules.ClashWindowSeconds)
 			{
-				if (a.Charge > b.Charge)
-					ApplyDamage(b.DuelistId, DuelRules.ClashDamage(a.Charge, b.Charge));
-				else if (b.Charge > a.Charge)
-					ApplyDamage(a.DuelistId, DuelRules.ClashDamage(a.Charge, b.Charge));
+				string winner = "";
+				int damage = 0;
 
+				if (a.Charge > b.Charge)
+				{
+					winner = a.DuelistId;
+					damage = DuelRules.ClashDamage(a.Charge, b.Charge);
+				}
+				else if (b.Charge > a.Charge)
+				{
+					winner = b.DuelistId;
+					damage = DuelRules.ClashDamage(a.Charge, b.Charge);
+				}
+
+				_pendingClash = new ClashEvent(
+					a.DuelistId,
+					b.DuelistId,
+					a.Charge,
+					b.Charge,
+					winner,
+					damage,
+					now
+				);
+				_clashAvailable = true;
 				return;
 			}
 		}
 
 		foreach (FireEvent fire in fires)
 			ApplyDamage(OpponentOf(fire.DuelistId), DuelRules.Damage(fire.Charge));
+	}
+
+	public bool TryTakeClash(out ClashEvent clash)
+	{
+		if (_clashAvailable && _pendingClash.HasValue)
+		{
+			clash = _pendingClash.Value;
+			_clashAvailable = false;
+			return true;
+		}
+
+		clash = default;
+		return false;
 	}
 
 	private void EndRound(DuelRoundOutcome outcome, DuelRoundReason reason)

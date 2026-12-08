@@ -37,9 +37,77 @@ public class DuelFlowTests
         flow.RegisterFire(new FireEvent(A, 0.9f, 101.0, false));
         flow.RegisterFire(new FireEvent(B, 0.4f, 101.1, false));
         flow.Tick(101.4);
+        flow.Tick(101.4 + DuelFlow.ClashSeconds + 0.01);
 
         Assert.That(flow.HpB, Is.EqualTo(80));
         Assert.That(flow.HpA, Is.EqualTo(100));
+    }
+
+    [Test]
+    public void Clash_defers_damage_until_it_resolves()
+    {
+        DuelFlow flow = InFight();
+
+        flow.RegisterFire(new FireEvent(A, 0.8f, 101.0, false));
+        flow.RegisterFire(new FireEvent(B, 0.4f, 101.1, false));
+        flow.Tick(101.3);
+
+        Assert.That(flow.ClashPending, Is.True);
+        Assert.That(flow.HpB, Is.EqualTo(100));
+        Assert.That(flow.TryTakeClash(out ClashEvent clash), Is.True);
+        Assert.That(clash.WinnerId, Is.EqualTo(A));
+
+        flow.Tick(101.3 + DuelFlow.ClashSeconds + 0.01);
+
+        Assert.That(flow.ClashPending, Is.False);
+        Assert.That(flow.HpB, Is.LessThan(100));
+    }
+
+    [Test]
+    public void Equal_charge_clash_deals_no_damage()
+    {
+        DuelFlow flow = InFight();
+
+        flow.RegisterFire(new FireEvent(A, 0.6f, 101.0, false));
+        flow.RegisterFire(new FireEvent(B, 0.6f, 101.05, false));
+        flow.Tick(101.3);
+        flow.Tick(101.3 + DuelFlow.ClashSeconds + 0.01);
+
+        Assert.That(flow.HpA, Is.EqualTo(100));
+        Assert.That(flow.HpB, Is.EqualTo(100));
+    }
+
+    [Test]
+    public void Fire_during_pending_clash_is_ignored()
+    {
+        DuelFlow flow = InFight();
+
+        flow.RegisterFire(new FireEvent(A, 0.8f, 101.0, false));
+        flow.RegisterFire(new FireEvent(B, 0.4f, 101.1, false));
+        flow.Tick(101.3);
+
+        flow.RegisterFire(new FireEvent(A, 1.0f, 101.4, false));
+        Assert.That(flow.ClashPending, Is.True);
+
+        flow.Tick(101.3 + DuelFlow.ClashSeconds + 0.01);
+        Assert.That(flow.HpB, Is.EqualTo(84)); // 0.8 x 0.4 => 16 de dano
+    }
+
+    [Test]
+    public void Timeout_waits_for_pending_clash()
+    {
+        DuelFlow flow = InFight();
+        double t = 100.0 + DuelRules.RoundSeconds - 0.1;
+
+        flow.RegisterFire(new FireEvent(A, 0.8f, t, false));
+        flow.RegisterFire(new FireEvent(B, 0.4f, t + 0.05, false));
+
+        flow.Tick(t + 0.3);
+        Assert.That(flow.Phase, Is.EqualTo(DuelPhase.Fight));
+        Assert.That(flow.ClashPending, Is.True);
+
+        flow.Tick(t + 0.3 + DuelFlow.ClashSeconds + 0.01);
+        Assert.That(flow.Phase, Is.Not.EqualTo(DuelPhase.Fight));
     }
 
     [Test]
