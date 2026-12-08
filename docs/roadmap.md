@@ -2,9 +2,9 @@
 
 ## Em desenvolvimento (esta rodada)
 
-- **A. Experiência**
+- **A. Experiência — concluída**
   - Modo treino de gestos, com feedback ao vivo de carga e disparo.
-  - Aviso visual/sonoro de carga completa.
+  - Aviso visual de carga completa.
   - Juice do disparo: impacto, hit-stop, tremor de câmera e números de dano.
 - **B. Confronto de feixes**
   - Quando os dois disparam juntos, os feixes se encontram e disputam antes do

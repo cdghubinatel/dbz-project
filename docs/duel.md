@@ -11,6 +11,7 @@ A trilha de fundo é a mesma do Genki Dama (`dbz_soundtrack.mp3`, em loop).
 | --- | --- | --- |
 | **Humano × CPU** | Um jogador (`slot: center`) | Você controla Goku; o Kid Buu carrega e dispara por IA. |
 | **2 jogadores** | Dois jogadores (`slot: left/right`) | Goku à esquerda, Kid Buu à direita. Cada um no seu lado do quadro. |
+| **Treino de gesto** | Um jogador (`slot: center`) | Sem HP nem rounds: valida carga e disparo com checklist ao vivo. |
 
 O modo fica salvo em `user://settings.cfg` (`[games] duel_mode`).
 
@@ -34,6 +35,10 @@ recuperação. A HUD mostra "FIZZLE!".
 
 - Orbe de carga cresce no ponto de disparo; o Goku entra na animação de carga e o
   Kid Buu assume uma pose procedural de braços recolhidos.
+- **Carga máxima:** acima de 98% a barra e o orbe pulsam e a assistência vira
+  “CARGA MÁXIMA — DISPARE!”.
+- **Impacto:** hit-stop curto, tremor de câmera decaindo e número de dano subindo
+  no alvo.
 - O feixe tem núcleo e halo aditivo, partículas, luz e clarão na origem, ~0,8 s,
   com espessura pela carga.
 - Cada personagem tem uma etiqueta flutuante (P1/VOCÊ, P2/CPU) para identificar
@@ -113,6 +118,16 @@ Sem câmera, `DUEL_KEYS=1` troca a entrada do jogador A pelo teclado:
 - **F** dispara (vira fizzle abaixo de 25%).
 
 É uma ferramenta de depuração, não o modo de operação.
+
+## Treino de gesto
+
+O botão **TREINO DE GESTO** no menu do duelo abre uma cena sem HP, rounds ou IA.
+Ela mostra a câmera, as flags `hands_together`/`arms_extended` e o progresso:
+mãos juntas → carga; braços esticados → disparo. Ao completar os dois, aparece
+“PRONTO! VOCÊ DOMINOU O KAMEHAMEHA”. `ESC` volta ao menu.
+
+O smoke `tests/duel_training_smoke_test.sh` exercita a cena com o serviço em
+replay, sem câmera.
 
 ## Diagnóstico do gesto
 
