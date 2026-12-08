@@ -68,6 +68,9 @@ public partial class DuelMenu : Control
 		column.AddChild(MakeLabel("ESCOLHA O DESAFIO", _fontTitle, 64, Gold, true));
 		column.AddChild(BuildButton("HUMANO × CPU", "Você carrega e dispara; Kid Buu responde", Gold, "cpu"));
 		column.AddChild(BuildButton("2 JOGADORES", "Um de cada lado do enquadramento", Cyan, "2p"));
+		column.AddChild(
+			BuildButton("TREINO DE GESTO", "Aprenda a carregar e disparar", Cyan, "training")
+		);
 
 		Button back = BuildButton("VOLTAR", "Escolher outro jogo", Muted, null);
 		column.AddChild(back);
@@ -112,6 +115,12 @@ public partial class DuelMenu : Control
 			if (mode == null)
 			{
 				GetTree().ChangeSceneToFile(ShellScene);
+				return;
+			}
+
+			if (mode == "training")
+			{
+				GetTree().ChangeSceneToFile("res://scenes/games/duel/GestureTraining.tscn");
 				return;
 			}
 
