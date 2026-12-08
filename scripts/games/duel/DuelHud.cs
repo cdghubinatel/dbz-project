@@ -14,6 +14,7 @@ public partial class DuelHud : CanvasLayer
 	private Label _hint;
 	private Label _assistA;
 	private Label _assistB;
+	private Label _attractLabel;
 	private PosePreview _preview;
 	private bool _fullA;
 	private bool _fullB;
@@ -78,6 +79,22 @@ public partial class DuelHud : CanvasLayer
 		_chargeA.Value = 0;
 		_chargeB.Value = 0;
 
+		_attractLabel = BuildLabel(
+			root,
+			Vector2.Zero,
+			26,
+			new Color(1.0f, 0.78f, 0.30f),
+			false,
+			true
+		);
+		_attractLabel.Text = "MODO ATRAÇÃO  //  PRESSIONE QUALQUER TECLA";
+		_attractLabel.Visible = false;
+		_attractLabel.VerticalAlignment = VerticalAlignment.Center;
+		_attractLabel.AnchorTop = 1.0f;
+		_attractLabel.AnchorBottom = 1.0f;
+		_attractLabel.OffsetTop = -80.0f;
+		_attractLabel.OffsetBottom = -36.0f;
+
 		_assistA = BuildAssist(root, false);
 		_assistB = BuildAssist(root, true);
 
@@ -98,6 +115,15 @@ public partial class DuelHud : CanvasLayer
 	}
 
 	public void SetPreviewEnabled(bool enabled) => _preview?.SetEnabled(enabled);
+
+	public void SetAttract(bool visible)
+	{
+		if (_attractLabel != null)
+			_attractLabel.Visible = visible;
+
+		if (_preview != null)
+			_preview.Visible = !visible;
+	}
 
 	public void UpdatePreview(DuelPoseFrame frame, bool twoPlayers)
 	{

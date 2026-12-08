@@ -11,6 +11,7 @@ public partial class DuelMenu : Control
 	private static readonly Color Text = new Color("eaf6ff");
 	private static readonly Color Muted = new Color("93aac1");
 
+	private readonly IdleTimer _idle = new(20.0);
 	private Font _fontTitle;
 	private Font _fontBody;
 	private Font _fontBodyBold;
@@ -18,6 +19,7 @@ public partial class DuelMenu : Control
 	public override void _Ready()
 	{
 		GameSettings.EnsureLoaded();
+		SetProcess(true);
 
 		_fontTitle = GD.Load<FontFile>("res://assets/fonts/Bangers-Regular.ttf");
 		_fontBody = GD.Load<FontFile>("res://assets/fonts/Rajdhani-SemiBold.ttf");
@@ -26,8 +28,25 @@ public partial class DuelMenu : Control
 		BuildInterface();
 	}
 
+	public override void _Process(double delta)
+	{
+		if (_idle.Tick(delta))
+		{
+			DuelLaunch.StartAttract();
+			GetTree().ChangeSceneToFile(DuelScene);
+		}
+	}
+
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is InputEventKey or InputEventMouseButton)
+			_idle.Reset();
+	}
+
 	public override void _UnhandledInput(InputEvent @event)
 	{
+		_idle.Reset();
+
 		if (@event.IsActionPressed("ui_cancel"))
 			GetTree().ChangeSceneToFile(ShellScene);
 	}

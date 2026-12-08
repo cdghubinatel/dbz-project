@@ -28,6 +28,9 @@ public partial class DuelDirector : Node3D
 	private int _hpA;
 	private int _hpB;
 	private bool _autoplay;
+	private DuelLaunchMode _launchMode;
+	private bool _attract;
+	private double _attractStartedAt;
 	private Camera3D _camera;
 	private readonly HitStop _hitStop = new();
 	private readonly System.Collections.Generic.List<Tween> _damageTweens = new();
@@ -38,7 +41,11 @@ public partial class DuelDirector : Node3D
 	public override void _Ready()
 	{
 		GameSettings.EnsureLoaded();
-		_autoplay = OS.GetEnvironment("DUEL_AUTOPLAY") == "1";
+
+		_launchMode = DuelLaunch.Mode;
+		_attract = _launchMode == DuelLaunchMode.Attract;
+		DuelLaunch.Clear();
+		_autoplay = _attract || OS.GetEnvironment("DUEL_AUTOPLAY") == "1";
 
 		BuildWorld();
 		BuildCamera();
@@ -57,9 +64,30 @@ public partial class DuelDirector : Node3D
 		_hpA = _flow.HpA;
 		_hpB = _flow.HpB;
 
-		_hud.SetCenter("AGUARDANDO CÂMERA...");
-		_hud.SetHint("O duelo começa quando os jogadores forem detectados");
-		GD.Print("Duel: aguardando câmera.");
+		if (_attract)
+		{
+			_attractStartedAt = _clock;
+			_hud.SetCenter("");
+			_hud.SetHint("");
+		}
+		else
+		{
+			_hud.SetCenter("AGUARDANDO CÂMERA...");
+			_hud.SetHint("O duelo começa quando os jogadores forem detectados");
+			GD.Print("Duel: aguardando câmera.");
+		}
+	}
+
+	public override void _UnhandledInput(InputEvent @event)
+	{
+		if (!_attract || _clock - _attractStartedAt < 0.5)
+			return;
+
+		if (@event is InputEventKey or InputEventMouseButton)
+		{
+			DuelLaunch.Clear();
+			GetTree().ChangeSceneToFile(MenuScene);
+		}
 	}
 
 	public override void _ExitTree()
@@ -164,9 +192,24 @@ public partial class DuelDirector : Node3D
 		UpdateAssist();
 
 		if (_flow.Phase == DuelPhase.RoundResult && _clock - _phaseSince > 2.5)
+		{
 			_flow.Advance(_clock);
-		else if (_flow.Phase == DuelPhase.MatchResult && _clock - _phaseSince > 3.5)
-			GetTree().ChangeSceneToFile(MenuScene);
+		}
+		else if (_flow.Phase == DuelPhase.MatchResult)
+		{
+			if (_attract)
+			{
+				if (_clock - _phaseSince > 2.0)
+				{
+					DuelLaunch.StartAttract();
+					GetTree().ReloadCurrentScene();
+				}
+			}
+			else if (_clock - _phaseSince > 3.5)
+			{
+				GetTree().ChangeSceneToFile(MenuScene);
+			}
+		}
 	}
 
 	private void UpdateAssist()
@@ -483,6 +526,8 @@ public partial class DuelDirector : Node3D
 	{
 		_hud = new DuelHud { Name = "DuelHud" };
 		AddChild(_hud);
+		_hud.SetPreviewEnabled(!_attract);
+		_hud.SetAttract(_attract);
 	}
 
 	private void BuildInputs()
