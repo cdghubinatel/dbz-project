@@ -51,4 +51,10 @@ public partial class BackgroundMusic : AudioStreamPlayer
 
 		GD.Print($"BackgroundMusic: tocando '{StreamPath}' em loop.");
 	}
+
+	public override void _ExitTree()
+	{
+		Stop();
+		Stream = null;
+	}
 }

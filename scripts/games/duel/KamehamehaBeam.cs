@@ -9,6 +9,15 @@ using System.Collections.Generic;
 public partial class KamehamehaBeam : Node3D
 {
 	private readonly List<Node3D> _holders = new();
+	private readonly Dictionary<Node3D, Tween> _fadeTweens = new();
+	private readonly List<Tween> _flashTweens = new();
+	private Tween _clashPulse;
+	private Tween _clashFinish;
+
+	public override void _ExitTree()
+	{
+		Clear();
+	}
 
 	public void Fire(Vector3 from, Vector3 to, float charge, Color? color = null)
 	{
@@ -25,24 +34,43 @@ public partial class KamehamehaBeam : Node3D
 			Tween flash = CreateTween();
 			flash.TweenProperty(muzzle, "scale", Vector3.One * 1.3f, 0.08f);
 			flash.TweenProperty(muzzle, "scale", Vector3.Zero, 0.28f);
+			_flashTweens.Add(flash);
 		}
 
 		Tween fade = CreateTween();
 		fade.TweenInterval(0.35f);
 		fade.TweenProperty(holder, "scale", new Vector3(0.15f, 1.0f, 0.15f), 0.35f);
 		fade.TweenCallback(Callable.From(() => FreeHolder(holder)));
+		_fadeTweens[holder] = fade;
 	}
 
 	/// <summary>Remove todos os feixes vivos (usado ao iniciar um confronto).</summary>
 	public void Clear()
 	{
+		_clashPulse?.Kill();
+		_clashPulse = null;
+		_clashFinish?.Kill();
+		_clashFinish = null;
+
+		foreach (Tween flash in _flashTweens)
+			flash.Kill();
+
+		_flashTweens.Clear();
+
 		foreach (Node3D holder in _holders)
 		{
+			if (_fadeTweens.TryGetValue(holder, out Tween fade))
+			{
+				fade.Kill();
+				_fadeTweens.Remove(holder);
+			}
+
 			if (GodotObject.IsInstanceValid(holder))
 				holder.QueueFree();
 		}
 
 		_holders.Clear();
+		_fadeTweens.Clear();
 	}
 
 	/// <summary>
@@ -124,10 +152,12 @@ public partial class KamehamehaBeam : Node3D
 		Tween pulse = CreateTween().SetLoops();
 		pulse.TweenProperty(sphere, "scale", Vector3.One * 1.25f, 0.18f);
 		pulse.TweenProperty(sphere, "scale", Vector3.One, 0.18f);
+		_clashPulse = pulse;
 
 		Tween finish = CreateTween();
 		finish.TweenInterval(Mathf.Max(0.1f, duration));
 		finish.TweenCallback(Callable.From(Clear));
+		_clashFinish = finish;
 	}
 
 	private Node3D CreateSegment(Vector3 from, Vector3 to, float charge, Color? color)
@@ -232,6 +262,12 @@ public partial class KamehamehaBeam : Node3D
 	private void FreeHolder(Node3D holder)
 	{
 		_holders.Remove(holder);
+
+		if (_fadeTweens.TryGetValue(holder, out Tween fade))
+		{
+			fade.Kill();
+			_fadeTweens.Remove(holder);
+		}
 
 		if (GodotObject.IsInstanceValid(holder))
 			holder.QueueFree();

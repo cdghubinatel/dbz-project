@@ -20,6 +20,12 @@ public partial class DuelHud : CanvasLayer
 	private Tween _pulseA;
 	private Tween _pulseB;
 
+	public override void _ExitTree()
+	{
+		_pulseA?.Kill();
+		_pulseB?.Kill();
+	}
+
 	public override void _Ready()
 	{
 		Control root = new()

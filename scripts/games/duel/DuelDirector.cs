@@ -30,8 +30,10 @@ public partial class DuelDirector : Node3D
 	private bool _autoplay;
 	private Camera3D _camera;
 	private readonly HitStop _hitStop = new();
+	private readonly System.Collections.Generic.List<Tween> _damageTweens = new();
 	private double _shakeUntil;
 	private float _shakeStrength;
+	private double _clashHintUntil;
 
 	public override void _Ready()
 	{
@@ -47,7 +49,8 @@ public partial class DuelDirector : Node3D
 		_beam = new KamehamehaBeam { Name = "KamehamehaBeam" };
 		AddChild(_beam);
 
-		AddChild(new BackgroundMusic { Name = "BackgroundMusic" });
+		if (DisplayServer.GetName() != "headless")
+			AddChild(new BackgroundMusic { Name = "BackgroundMusic" });
 
 		_flow = new DuelFlow("goku", "buu");
 		_phaseSince = 0.0;
@@ -62,11 +65,27 @@ public partial class DuelDirector : Node3D
 	public override void _ExitTree()
 	{
 		Engine.TimeScale = 1.0;
+
+		foreach (Tween tween in _damageTweens)
+			tween.Kill();
+
+		_damageTweens.Clear();
 	}
 
 	public override void _Process(double delta)
 	{
 		_clock += delta;
+
+		if (_clashHintUntil > 0.0 && _clock >= _clashHintUntil)
+		{
+			_clashHintUntil = 0.0;
+
+			if (_flow != null && _flow.Phase == DuelPhase.Fight)
+			{
+				_hud.SetCenter("");
+				_hud.SetHint("");
+			}
+		}
 
 		double nowReal = Time.GetTicksMsec() / 1000.0;
 
@@ -107,6 +126,9 @@ public partial class DuelDirector : Node3D
 		_flow.Tick(_clock);
 		HandlePhaseChange(before);
 
+		if (_flow.TryTakeClash(out ClashEvent clash))
+			PlayClash(clash);
+
 		_inputA.Update(frame, _clock);
 		_inputB.Update(frame, _clock);
 
@@ -117,8 +139,16 @@ public partial class DuelDirector : Node3D
 
 		if (_flow.Phase == DuelPhase.Fight)
 		{
-			ConsumeFire("goku", _goku, _buu, _inputA);
-			ConsumeFire("buu", _buu, _goku, _inputB);
+			if (_flow.ClashPending)
+			{
+				_inputA.ResetPending();
+				_inputB.ResetPending();
+			}
+			else
+			{
+				ConsumeFire("goku", _goku, _buu, _inputA);
+				ConsumeFire("buu", _buu, _goku, _inputB);
+			}
 		}
 
 		SyncDamage();
@@ -181,6 +211,27 @@ public partial class DuelDirector : Node3D
 		Vector3 to = defender.GlobalPosition + Vector3.Up * defender.ChestHeight;
 		_beam.Fire(from, to, charge);
 		GD.Print($"Duel: disparo de {duelistId} com carga {charge:0.00}.");
+	}
+
+	private void PlayClash(ClashEvent clash)
+	{
+		Vector3 fromA = _goku.GlobalPosition + Vector3.Up * _goku.ChestHeight;
+		Vector3 fromB = _buu.GlobalPosition + Vector3.Up * _buu.ChestHeight;
+
+		_beam.Clear();
+		_beam.StartClash(
+			fromA,
+			fromB,
+			clash.ChargeA,
+			clash.ChargeB,
+			clash.WinnerId == "goku",
+			(float)DuelFlow.ClashSeconds
+		);
+
+		_hud.SetCenter("CONFRONTO!");
+		_hud.SetHint("DISPUTA DE KI");
+		_clashHintUntil = _clock + DuelFlow.ClashSeconds;
+		GD.Print($"Duel: confronto {clash.ChargeA:0.00} x {clash.ChargeB:0.00}.");
 	}
 
 	private void SyncDamage()
@@ -254,6 +305,7 @@ public partial class DuelDirector : Node3D
 		label.GlobalPosition = start;
 
 		Tween tween = CreateTween();
+		_damageTweens.Add(tween);
 		tween.TweenProperty(label, "global_position", start + Vector3.Up * 0.7f, 0.55f);
 		tween.Parallel().TweenProperty(label, "modulate:a", 0.0f, 0.55f);
 		tween.TweenCallback(

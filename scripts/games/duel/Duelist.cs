@@ -25,6 +25,7 @@ public partial class Duelist : Node3D
 	private bool _chargeOrbVisible = true;
 	private bool _fullPulse;
 	private Tween _pulseTween;
+	private Tween _lungeTween;
 	private double _firePoseUntil;
 	private float _targetHeight = 3.2f;
 
@@ -110,6 +111,13 @@ public partial class Duelist : Node3D
 
 		AddChild(NameTag);
 		AlignNameTag();
+	}
+
+	public override void _ExitTree()
+	{
+		StopFullPulse();
+		_lungeTween?.Kill();
+		_lungeTween = null;
 	}
 
 	public override void _Process(double delta)
@@ -228,12 +236,13 @@ public partial class Duelist : Node3D
 		{
 			direction = direction.Normalized();
 			Vector3 rest = Position;
-			Tween lunge = CreateTween();
-			lunge
+			_lungeTween?.Kill();
+			_lungeTween = CreateTween();
+			_lungeTween
 				.TweenProperty(this, "position", rest + direction * 0.45f, 0.12f)
 				.SetTrans(Tween.TransitionType.Quad)
 				.SetEase(Tween.EaseType.Out);
-			lunge
+			_lungeTween
 				.TweenProperty(this, "position", rest, 0.30f)
 				.SetTrans(Tween.TransitionType.Quad)
 				.SetEase(Tween.EaseType.InOut);
