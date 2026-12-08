@@ -28,6 +28,10 @@ public partial class DuelDirector : Node3D
 	private int _hpA;
 	private int _hpB;
 	private bool _autoplay;
+	private Camera3D _camera;
+	private readonly HitStop _hitStop = new();
+	private double _shakeUntil;
+	private float _shakeStrength;
 
 	public override void _Ready()
 	{
@@ -55,9 +59,21 @@ public partial class DuelDirector : Node3D
 		GD.Print("Duel: aguardando câmera.");
 	}
 
+	public override void _ExitTree()
+	{
+		Engine.TimeScale = 1.0;
+	}
+
 	public override void _Process(double delta)
 	{
 		_clock += delta;
+
+		double nowReal = Time.GetTicksMsec() / 1000.0;
+
+		if (_hitStop.Expired(nowReal))
+			Engine.TimeScale = 1.0;
+
+		UpdateShake(nowReal);
 
 		DuelPoseFrame frame = null;
 		_pose?.TryGetLatest(out frame);
@@ -171,22 +187,85 @@ public partial class DuelDirector : Node3D
 	{
 		if (_flow.HpA < _hpA)
 		{
+			int damage = _hpA - _flow.HpA;
 			_hpA = _flow.HpA;
 			_goku.SetHp(_hpA);
-			SpawnImpact(_goku);
+			SpawnImpact(_goku, damage);
+			DamageNumber(_goku, damage);
+			TriggerImpactFeedback(damage);
 			GD.Print($"Duel: dano em goku, HP {_hpA}.");
 		}
 
 		if (_flow.HpB < _hpB)
 		{
+			int damage = _hpB - _flow.HpB;
 			_hpB = _flow.HpB;
 			_buu.SetHp(_hpB);
-			SpawnImpact(_buu);
+			SpawnImpact(_buu, damage);
+			DamageNumber(_buu, damage);
+			TriggerImpactFeedback(damage);
 			GD.Print($"Duel: dano em buu, HP {_hpB}.");
 		}
 	}
 
-	private void SpawnImpact(Duelist target)
+	private void TriggerImpactFeedback(int damage)
+	{
+		double nowReal = Time.GetTicksMsec() / 1000.0;
+		_hitStop.Trigger(nowReal);
+		Engine.TimeScale = _autoplay ? 0.25 : 0.05;
+		_shakeUntil = nowReal + 0.25;
+		float strength = Mathf.Clamp(0.04f + damage * 0.0015f, 0.04f, 0.16f);
+		_shakeStrength = _autoplay ? strength * 0.4f : strength;
+	}
+
+	private void UpdateShake(double nowReal)
+	{
+		if (_camera == null)
+			return;
+
+		if (nowReal >= _shakeUntil)
+		{
+			_camera.HOffset = 0.0f;
+			_camera.VOffset = 0.0f;
+			return;
+		}
+
+		float remaining = (float)((_shakeUntil - nowReal) / 0.25);
+		float amplitude = _shakeStrength * remaining;
+		_camera.HOffset = (float)GD.RandRange(-amplitude, amplitude);
+		_camera.VOffset = (float)GD.RandRange(-amplitude, amplitude);
+	}
+
+	private void DamageNumber(Duelist target, int damage)
+	{
+		Label3D label = new()
+		{
+			Text = $"-{damage}",
+			FontSize = 48,
+			OutlineSize = 14,
+			Modulate = new Color(1.0f, 0.85f, 0.35f),
+			Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+			NoDepthTest = true,
+			PixelSize = 0.006f,
+		};
+
+		AddChild(label);
+		Vector3 start = target.GlobalPosition + Vector3.Up * (target.Height * 0.75f);
+		label.GlobalPosition = start;
+
+		Tween tween = CreateTween();
+		tween.TweenProperty(label, "global_position", start + Vector3.Up * 0.7f, 0.55f);
+		tween.Parallel().TweenProperty(label, "modulate:a", 0.0f, 0.55f);
+		tween.TweenCallback(
+			Callable.From(() =>
+			{
+				if (GodotObject.IsInstanceValid(label))
+					label.QueueFree();
+			})
+		);
+	}
+
+	private void SpawnImpact(Duelist target, int damage)
 	{
 		PackedScene scene = GD.Load<PackedScene>(ImpactScene);
 		if (scene == null)
@@ -299,6 +378,7 @@ public partial class DuelDirector : Node3D
 		}
 
 		camera.Current = true;
+		_camera = camera;
 		GD.Print($"Duel: câmera atual = {(GetViewport()?.GetCamera3D()?.Name ?? "nenhuma")}.");
 	}
 
