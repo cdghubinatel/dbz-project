@@ -84,6 +84,56 @@ class GestureGeometryTests(unittest.TestCase):
         scores = [0.0 for _ in range(17)]
         self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "idle")
 
+    def test_open_arms_at_realistic_length_fire(self) -> None:
+        # Comprimento real de braço (~0.32 da altura): o teste antigo usava um
+        # alcance anatomicamente impossível e mascarava a regressão.
+        keypoints, scores = pose(
+            left_elbow=(0.338, 0.35),
+            right_elbow=(0.662, 0.35),
+            left_wrist=(0.226, 0.35),
+            right_wrist=(0.774, 0.35),
+        )
+
+        self.assertTrue(arms_extended(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
+    def test_arms_pushed_toward_camera_fire(self) -> None:
+        # Braços apontando para a câmera: os punhos se projetam perto do corpo,
+        # então a separação 2D não pode ser o critério principal.
+        keypoints, scores = pose(
+            left_elbow=(0.455, 0.385),
+            right_elbow=(0.545, 0.385),
+            left_wrist=(0.46, 0.42),
+            right_wrist=(0.54, 0.42),
+        )
+
+        self.assertTrue(arms_extended(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
+    def test_hands_well_above_shoulders_fire(self) -> None:
+        # O fallback de "mãos altas" precisa valer mesmo quando os punhos
+        # estão acima da faixa de altura usada pelos braços estendidos.
+        keypoints, scores = pose(
+            left_elbow=(0.40, 0.30),
+            right_elbow=(0.60, 0.30),
+            left_wrist=(0.34, 0.15),
+            right_wrist=(0.66, 0.15),
+        )
+
+        self.assertTrue(arms_extended(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
+    def test_relaxed_arms_below_chest_are_idle(self) -> None:
+        keypoints, scores = pose(
+            left_elbow=(0.44, 0.48),
+            right_elbow=(0.56, 0.48),
+            left_wrist=(0.42, 0.58),
+            right_wrist=(0.58, 0.58),
+        )
+
+        # Guarda contra afrouxar demais: braços caídos não podem virar disparo.
+        self.assertFalse(arms_extended(keypoints, scores, THRESHOLD))
+
     def test_firing_wins_when_both_rules_match(self) -> None:
         keypoints, scores = pose(
             left_elbow=(0.30, 0.35),

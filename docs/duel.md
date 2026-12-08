@@ -17,13 +17,15 @@ O modo fica salvo em `user://settings.cfg` (`[games] duel_mode`).
 ## Gestos
 
 - **Carga:** mãos juntas na altura do quadril, braços dobrados.
-- **Disparo:** braços estendidos à frente, mãos separadas, na altura do peito.
-  Também vale levantar as duas mãos acima dos ombros e afastá-las — o gesto
-  funciona mesmo com os braços vindo na direção da câmera.
+- **Disparo:** braços estendidos à frente (mesmo apontando para a câmera) ou
+  abertos para os lados, na altura do peito, com os cotovelos retos. As mãos
+  podem estar juntas ou separadas. Também vale levantar as duas mãos acima dos
+  ombros e afastá-las.
 
 A carga sobe enquanto você mantém a pose (2 s para 100%) e decai ao soltar. O
-serviço publica `slot`, `gesture`, `charge` e `fire_seq`; o Godot só reage à
-mudança de `fire_seq`, comparando por `(id, fire_seq)`.
+serviço publica `slot`, `gesture`, `charge`, `fire_seq` e `fire_charge`; o Godot
+reage à mudança de `fire_seq`, comparando por `(id, fire_seq)`, e usa
+`fire_charge` para não perder a força do disparo em câmeras lentas.
 
 Disparo com menos de **25%** de carga vira **fizzle**: nenhum dano e 1 s de
 recuperação. A HUD mostra "FIZZLE!".

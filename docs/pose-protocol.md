@@ -354,8 +354,9 @@ campos desconhecidos são ignorados — o Genki Dama não muda.
 
 - **Carga (`charging`)**: mãos juntas na altura do quadril, braços dobrados,
   por `duel_gesture_on_frames` frames consecutivos.
-- **Disparo (`firing`)**: mãos separadas na altura do peito, braços estendidos,
-  cotovelos ≥ 150°, por `duel_gesture_on_frames` frames.
+- **Disparo (`firing`)**: braços estendidos na altura do peito (à frente ou
+  para os lados), cotovelos ≥ 132°, por `duel_gesture_on_frames` frames.
+  Também vale levantar as duas mãos acima dos ombros e afastá-las.
 - A carga sobe `1 / duel_charge_seconds` por segundo enquanto a pose de carga é
   mantida (inclusive durante a contagem do round) e decai
   `duel_charge_decay_per_second` por segundo fora dela.

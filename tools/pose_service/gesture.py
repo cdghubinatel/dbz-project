@@ -28,12 +28,13 @@ ARMS = (
 CHARGE_WRIST_SPREAD = 0.35
 CHARGE_ARM_REACH = 0.55
 CHARGE_HIP_MARGIN = 0.15
-FIRE_WRIST_SPREAD = 0.35
-FIRE_ARM_REACH = 0.42
 FIRE_SHOULDER_MARGIN = 0.25
+# Braços estendidos ficam na altura do peito: exigir os punhos até 20% da
+# altura abaixo do ombro separa o disparo de braços relaxados/caídos.
+FIRE_CHEST_DROP = 0.20
 FIRE_ELBOW_DEGREES = 132.0
 FIRE_HANDS_HIGH = 0.05
-FIRE_HANDS_HIGH_SPREAD = 0.30
+FIRE_HANDS_HIGH_SPREAD = 0.20
 HIP_FALLBACK = 0.35
 
 
@@ -162,20 +163,11 @@ def arms_extended(
         return False
 
     shoulder_y = (left_shoulder[1] + right_shoulder[1]) / 2.0
-    hip_y = _hip_y(keypoints, scores, threshold, shoulder_y, person_height)
-
-    if _distance(left_wrist, right_wrist) < FIRE_WRIST_SPREAD * person_height:
-        return False
-
-    minimum_y = shoulder_y - FIRE_SHOULDER_MARGIN * person_height
-    maximum_y = hip_y
-
-    for wrist in (left_wrist, right_wrist):
-        if not minimum_y <= wrist[1] <= maximum_y:
-            return False
 
     # Alternativa natural: as duas mãos acima dos ombros e afastadas, mesmo
     # que os braços venham na direção da câmera (a distância 2D encolhe).
+    # Precisa vir antes da faixa de altura, senão mãos muito altas são
+    # rejeitadas antes de chegar aqui.
     hands_high = (
         left_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * person_height
         and right_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * person_height
@@ -188,14 +180,22 @@ def arms_extended(
     ):
         return True
 
+    # Braços estendidos à frente/para os lados: os punhos ficam na altura do
+    # peito. Não comparamos a distância ombro→punho com a altura do corpo,
+    # porque um braço humano (~0.32 da altura) nunca alcança o limiar antigo.
+    minimum_y = shoulder_y - FIRE_SHOULDER_MARGIN * person_height
+    maximum_y = shoulder_y + FIRE_CHEST_DROP * person_height
+
+    for wrist in (left_wrist, right_wrist):
+        if not minimum_y <= wrist[1] <= maximum_y:
+            return False
+
     for shoulder_index, elbow_index, wrist_index in ARMS:
         shoulder = _point(keypoints, scores, shoulder_index, threshold)
         elbow = _point(keypoints, scores, elbow_index, threshold)
         wrist = _point(keypoints, scores, wrist_index, threshold)
 
         if shoulder is None or elbow is None or wrist is None:
-            return False
-        if _distance(wrist, shoulder) < FIRE_ARM_REACH * person_height:
             return False
         if _elbow_angle(shoulder, elbow, wrist) < FIRE_ELBOW_DEGREES:
             return False
