@@ -19,6 +19,7 @@ public partial class DuelMenu : Control
 	public override void _Ready()
 	{
 		GameSettings.EnsureLoaded();
+		DuelStats.EnsureLoaded();
 		SetProcess(true);
 
 		_fontTitle = GD.Load<FontFile>("res://assets/fonts/Bangers-Regular.ttf");
@@ -93,6 +94,17 @@ public partial class DuelMenu : Control
 
 		Button back = BuildButton("VOLTAR", "Escolher outro jogo", Muted, null);
 		column.AddChild(back);
+
+		DuelStatsData stats = DuelStats.Data;
+		column.AddChild(
+			MakeLabel(
+				$"TORNEIOS {stats.TournamentsCompleted}  //  LUTAS {stats.TournamentMatches}"
+					+ $"  //  MELHOR CARGA {stats.BestCharge * 100.0f:0}%",
+				_fontBodyBold,
+				14,
+				Muted
+			)
+		);
 	}
 
 	private Button BuildButton(string title, string subtitle, Color accent, string mode)
