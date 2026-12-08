@@ -56,8 +56,9 @@ recuperação. A HUD mostra "FIZZLE!".
 - HP 100 por lutador.
 - Dano: `10 + 40 × carga` (20 a 50 com a carga mínima).
 - Cooldown de 0,6 s entre disparos.
-- Se os dois dispararem dentro de 0,2 s, é confronto: quem tem mais carga causa
-  `round((maior − menor) × 40)` de dano; empate não causa dano.
+- Se os dois dispararem dentro de 0,2 s, é confronto: os feixes se encontram e
+  disputam por ~0,9 s; o dano `round((maior − menor) × 40)` só é aplicado no
+  fim, e empate não causa dano. O tempo do round espera o confronto resolver.
 - Round de 45 s; sem K.O., vence quem tiver mais HP. Empate conta para os dois.
 - Melhor de 3, encerrando em 2 vitórias. Um 2–2 vai para **morte súbita**: o
   primeiro dano vence.

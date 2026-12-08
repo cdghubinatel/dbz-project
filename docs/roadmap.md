@@ -6,9 +6,9 @@
   - Modo treino de gestos, com feedback ao vivo de carga e disparo.
   - Aviso visual de carga completa.
   - Juice do disparo: impacto, hit-stop, tremor de câmera e números de dano.
-- **B. Confronto de feixes**
-  - Quando os dois disparam juntos, os feixes se encontram e disputam antes do
-    resultado (`DuelRules.ClashDamage`).
+- **B. Confronto de feixes — concluída**
+  - Quando os dois disparam juntos, os feixes se encontram e disputam por ~0,9 s
+    antes do resultado (`DuelRules.ClashDamage`).
 - **C. Arcade/totem**
   - Modo atração: CPU × CPU no menu, com “pressione para jogar”.
   - Ranking do duelo: partidas, vitórias, melhor carga e sequência.
