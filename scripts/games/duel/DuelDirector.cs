@@ -205,9 +205,16 @@ public partial class DuelDirector : Node3D
 					GetTree().ReloadCurrentScene();
 				}
 			}
-			else if (_clock - _phaseSince > 3.5)
+			else
 			{
-				GetTree().ChangeSceneToFile(MenuScene);
+				if (Input.IsActionJustPressed("ui_accept"))
+				{
+					GetTree().ReloadCurrentScene();
+				}
+				else if (_clock - _phaseSince > 3.5)
+				{
+					GetTree().ChangeSceneToFile(MenuScene);
+				}
 			}
 		}
 	}
@@ -442,7 +449,11 @@ public partial class DuelDirector : Node3D
 							? "GOKU VENCE!"
 							: "KID BUU VENCE!";
 				_hud.SetCenter(winner);
-				_hud.SetHint("VOLTANDO AO MENU DO DUELO...");
+				_hud.SetHint(
+					_attract
+						? ""
+						: "ENTER PARA REVANCHE  //  VOLTANDO AO MENU..."
+				);
 				_hud.ShowTutorial(false);
 				GD.Print($"Duel: resultado — {winner}");
 				break;
