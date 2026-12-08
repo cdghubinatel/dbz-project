@@ -23,6 +23,8 @@ public partial class Duelist : Node3D
 	private MeshInstance3D _chargeOrb;
 	private bool _charging;
 	private bool _chargeOrbVisible = true;
+	private bool _fullPulse;
+	private Tween _pulseTween;
 	private double _firePoseUntil;
 	private float _targetHeight = 3.2f;
 
@@ -175,6 +177,7 @@ public partial class Duelist : Node3D
 		Hp = MaxHp;
 		Charge = 0.0f;
 		_charging = false;
+		StopFullPulse();
 		UpdateVisuals();
 	}
 
@@ -201,6 +204,11 @@ public partial class Duelist : Node3D
 			_goku?.StopAtChargingPose();
 		}
 
+		if (DuelAssist.IsFullCharge(Charge) && !_fullPulse)
+			StartFullPulse();
+		else if (!DuelAssist.IsFullCharge(Charge) && _fullPulse)
+			StopFullPulse();
+
 		if (Time.GetTicksMsec() / 1000.0 >= _firePoseUntil)
 			_buu?.SetDuelPose(Charge, false);
 
@@ -211,6 +219,7 @@ public partial class Duelist : Node3D
 	{
 		Charge = 0.0f;
 		_charging = false;
+		StopFullPulse();
 
 		Vector3 direction = target - GlobalPosition;
 		direction.Y = 0.0f;
@@ -296,8 +305,36 @@ public partial class Duelist : Node3D
 			return;
 
 		_chargeOrb.Visible = _chargeOrbVisible && Charge > 0.02f;
+
+		if (_fullPulse)
+			return;
+
 		float scale = 0.35f + Charge * 1.6f;
 		_chargeOrb.Scale = new Vector3(scale, scale, scale);
+	}
+
+	private void StartFullPulse()
+	{
+		if (_chargeOrb == null)
+			return;
+
+		_fullPulse = true;
+		float scale = 0.35f + Charge * 1.6f;
+		_pulseTween = CreateTween().SetLoops();
+		_pulseTween.TweenProperty(
+			_chargeOrb,
+			"scale",
+			Vector3.One * scale * 1.25f,
+			0.20f
+		);
+		_pulseTween.TweenProperty(_chargeOrb, "scale", Vector3.One * scale, 0.20f);
+	}
+
+	private void StopFullPulse()
+	{
+		_fullPulse = false;
+		_pulseTween?.Kill();
+		_pulseTween = null;
 	}
 
 	private static System.Collections.Generic.IEnumerable<T> FindAll<T>(Node root)

@@ -15,6 +15,10 @@ public partial class DuelHud : CanvasLayer
 	private Label _assistA;
 	private Label _assistB;
 	private PosePreview _preview;
+	private bool _fullA;
+	private bool _fullB;
+	private Tween _pulseA;
+	private Tween _pulseB;
 
 	public override void _Ready()
 	{
@@ -155,6 +159,8 @@ public partial class DuelHud : CanvasLayer
 		_hpB.Value = flow.HpB;
 		_chargeA.Value = chargeA * 100.0f;
 		_chargeB.Value = chargeB * 100.0f;
+		UpdateFullCharge(0, chargeA);
+		UpdateFullCharge(1, chargeB);
 		_score.Text = $"{flow.WinsA}  —  {flow.WinsB}";
 
 		_statusA.Text = outA
@@ -167,6 +173,52 @@ public partial class DuelHud : CanvasLayer
 			: chargeB >= DuelRules.MinCharge
 				? $"CARGA {chargeB * 100.0f:0}%"
 				: "CARREGUE!";
+	}
+
+	private void UpdateFullCharge(int index, float charge)
+	{
+		bool full = DuelAssist.IsFullCharge(charge);
+
+		if (index == 0)
+		{
+			if (full == _fullA)
+				return;
+
+			_fullA = full;
+			_pulseA?.Kill();
+			_pulseA = null;
+
+			if (full)
+			{
+				_pulseA = CreateTween().SetLoops();
+				_pulseA.TweenProperty(_chargeA, "modulate", new Color(1.5f, 1.35f, 0.6f), 0.25f);
+				_pulseA.TweenProperty(_chargeA, "modulate", new Color(1.0f, 1.0f, 1.0f), 0.25f);
+			}
+			else
+			{
+				_chargeA.Modulate = new Color(1.0f, 1.0f, 1.0f);
+			}
+
+			return;
+		}
+
+		if (full == _fullB)
+			return;
+
+		_fullB = full;
+		_pulseB?.Kill();
+		_pulseB = null;
+
+		if (full)
+		{
+			_pulseB = CreateTween().SetLoops();
+			_pulseB.TweenProperty(_chargeB, "modulate", new Color(1.5f, 1.35f, 0.6f), 0.25f);
+			_pulseB.TweenProperty(_chargeB, "modulate", new Color(1.0f, 1.0f, 1.0f), 0.25f);
+		}
+		else
+		{
+			_chargeB.Modulate = new Color(1.0f, 1.0f, 1.0f);
+		}
 	}
 
 	public void SetCenter(string text) => _center.Text = text;

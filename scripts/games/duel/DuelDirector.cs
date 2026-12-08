@@ -127,46 +127,12 @@ public partial class DuelDirector : Node3D
 	{
 		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
 
-		_hud.SetAssist(
-			0,
-			AssistText("P1", _inputA, "GOKU"),
-			AssistColor(_inputA)
-		);
+		_hud.SetAssist(0, DuelAssist.Text("P1", _inputA, "GOKU"), DuelAssist.Color(_inputA));
 
 		if (twoPlayers)
-			_hud.SetAssist(1, AssistText("P2", _inputB, "KID BUU"), AssistColor(_inputB));
+			_hud.SetAssist(1, DuelAssist.Text("P2", _inputB, "KID BUU"), DuelAssist.Color(_inputB));
 		else
 			_hud.SetAssist(1, "", new Color(0.6f, 0.7f, 0.8f));
-	}
-
-	private static string AssistText(string player, IDuelistInput input, string character)
-	{
-		if (input is CpuDuelistInput)
-			return $"{player}  •  {character}  //  CPU";
-
-		if (input.OutOfFrame)
-			return $"{player}  //  ENTRE NO ENQUADRAMENTO";
-
-		if (input.Charge >= DuelRules.MinCharge)
-			return $"{player}  //  ESTIQUE OS BRAÇOS PARA DISPARAR!";
-
-		if (input.Charge > 0.03f)
-			return $"{player}  //  CARREGANDO {input.Charge * 100.0f:0}%";
-
-		return $"{player}  //  MÃOS JUNTAS NO QUADRIL";
-	}
-
-	private static Color AssistColor(IDuelistInput input)
-	{
-		if (input is CpuDuelistInput)
-			return new Color(0.55f, 0.62f, 0.72f);
-
-		if (input.OutOfFrame)
-			return new Color(1.0f, 0.45f, 0.45f);
-
-		return input.Charge >= DuelRules.MinCharge
-			? new Color(1.0f, 0.78f, 0.30f)
-			: new Color(0.45f, 0.85f, 1.0f);
 	}
 
 	private void ConsumeFire(
