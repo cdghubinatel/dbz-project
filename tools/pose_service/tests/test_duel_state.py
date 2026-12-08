@@ -59,6 +59,7 @@ class GestureStateTests(unittest.TestCase):
 
         self.assertEqual(state.gesture, "fizzle")
         self.assertEqual(state.fire_seq, 0)
+        self.assertAlmostEqual(state.to_payload()["fire_charge"], 0.1)
 
     def test_release_and_extend_fires_again(self) -> None:
         state = make_state()
@@ -101,9 +102,15 @@ class GestureStateTests(unittest.TestCase):
 
         self.assertEqual(payload["fire_seq"], 1)
         self.assertAlmostEqual(payload["charge"], 0.7)
+        self.assertAlmostEqual(payload["fire_charge"], 0.7)
 
-        state.update(False, False, 0.1)
-        self.assertAlmostEqual(state.to_payload()["charge"], 0.7)
+        # Depois do hold a carga publicada cai a zero, mas a carga do disparo
+        # continua disponível para um jogo que só leia o frame seguinte.
+        state.update(False, False, 1.0)
+        payload = state.to_payload()
+        self.assertEqual(payload["gesture"], "idle")
+        self.assertAlmostEqual(payload["charge"], 0.0)
+        self.assertAlmostEqual(payload["fire_charge"], 0.7)
 
     def test_payload_shape(self) -> None:
         state = make_state()
@@ -116,6 +123,7 @@ class GestureStateTests(unittest.TestCase):
         self.assertEqual(payload["gesture"], "charging")
         self.assertAlmostEqual(payload["charge"], 0.42)
         self.assertEqual(payload["fire_seq"], 0)
+        self.assertAlmostEqual(payload["fire_charge"], 0.0)
 
 
 if __name__ == "__main__":

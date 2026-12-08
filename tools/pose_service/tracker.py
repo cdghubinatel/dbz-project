@@ -50,6 +50,7 @@ class TrackView:
     gesture: str | None = None
     charge: float | None = None
     fire_seq: int | None = None
+    fire_charge: float | None = None
 
     def to_payload(self) -> dict:
         data = {
@@ -67,6 +68,10 @@ class TrackView:
             data["charge"] = round(max(0.0, min(1.0, float(self.charge))), 3)
         if self.fire_seq is not None:
             data["fire_seq"] = int(self.fire_seq)
+        if self.fire_charge is not None:
+            data["fire_charge"] = round(
+                max(0.0, min(1.0, float(self.fire_charge))), 3
+            )
 
         return data
 
@@ -230,6 +235,9 @@ class Tracker:
                     track.gesture.published_charge if track.gesture is not None else None
                 ),
                 fire_seq=track.gesture.fire_seq if track.gesture is not None else None,
+                fire_charge=(
+                    track.gesture.fire_charge if track.gesture is not None else None
+                ),
             )
             for track in active
         )

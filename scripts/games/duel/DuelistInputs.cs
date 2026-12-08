@@ -62,7 +62,7 @@ public sealed class PoseDuelistInput : IDuelistInput
 		if (person.Gesture == "fizzle" && _lastGesture != "fizzle")
 		{
 			_pending = true;
-			_pendingCharge = person.Charge;
+			_pendingCharge = ShotCharge(person);
 			_pendingFizzle = true;
 		}
 
@@ -74,9 +74,16 @@ public sealed class PoseDuelistInput : IDuelistInput
 
 		_lastFireSeq = person.FireSeq;
 		_pending = true;
-		_pendingCharge = person.Charge;
+		_pendingCharge = ShotCharge(person);
 		_pendingFizzle = false;
 	}
+
+	/// <summary>
+	/// Usa a carga gravada no disparo quando o serviço a publica; sem ela
+	/// (pacote antigo) cai na carga corrente do frame.
+	/// </summary>
+	private static float ShotCharge(DuelPerson person) =>
+		person.FireCharge >= 0.0f ? person.FireCharge : person.Charge;
 
 	public bool TryConsumeFire(out float charge, out bool fizzle)
 	{

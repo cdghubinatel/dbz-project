@@ -394,6 +394,7 @@ class DuelServiceIntegrationTests(unittest.TestCase):
         self.assertEqual(person["gesture"], "charging")
         self.assertGreater(person["charge"], 0.0)
         self.assertIn("fire_seq", person)
+        self.assertIn("fire_charge", person)
 
     def test_tracker_uses_real_dt(self) -> None:
         replay = [

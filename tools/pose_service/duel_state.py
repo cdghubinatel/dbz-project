@@ -94,9 +94,15 @@ class GestureState:
             return self._fired_charge
         return self.charge
 
+    @property
+    def fire_charge(self) -> float:
+        """Carga do último disparo; permanece após o hold para o jogo não perdê-la."""
+        return self._fired_charge
+
     def to_payload(self) -> dict:
         return {
             "gesture": self.gesture,
             "charge": round(max(0.0, min(1.0, self.published_charge)), 3),
             "fire_seq": int(self.fire_seq),
+            "fire_charge": round(max(0.0, min(1.0, self.fire_charge)), 3),
         }

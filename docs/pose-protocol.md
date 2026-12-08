@@ -344,8 +344,9 @@ O protocolo v2 é **aditivo**. Os campos do topo (`v`, `seq`, `status`,
 |---|---|---|
 | `slot` | string | `center` (CPU), `left`/`right` (2 jogadores). Ausente quando `duel_slots = "off"`. |
 | `gesture` | string | `idle`, `charging`, `firing` ou `fizzle`. |
-| `charge` | float | 0..1; no pacote do disparo é a carga usada. |
+| `charge` | float | 0..1; carga corrente (volta a 0 depois do disparo). |
 | `fire_seq` | int | Incrementa a cada disparo válido; o jogo age na mudança. |
+| `fire_charge` | float | 0..1; carga do último disparo, mantida após o `firing` terminar para o jogo não perdê-la em câmeras lentas. |
 
 O cliente C# aceita `v` 1 e 2. Um frame v1 continua sendo lido como antes, e
 campos desconhecidos são ignorados — o Genki Dama não muda.

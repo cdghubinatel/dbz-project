@@ -24,6 +24,13 @@ public sealed class DuelPerson
 	[JsonPropertyName("fire_seq")]
 	public int FireSeq { get; set; }
 
+	/// <summary>
+	/// Carga usada no último disparo. Fica disponível mesmo depois que o
+	/// serviço zera <c>charge</c>; ausente em pacotes antigos (-1).
+	/// </summary>
+	[JsonPropertyName("fire_charge")]
+	public float FireCharge { get; set; } = -1.0f;
+
 	[JsonPropertyName("conf")]
 	public float Confidence { get; set; }
 
@@ -88,6 +95,9 @@ public static class DuelPoseProtocol
 			person.Slot ??= "";
 			person.Gesture ??= "idle";
 			person.Charge = Math.Clamp(person.Charge, 0.0f, 1.0f);
+			person.FireCharge = person.FireCharge < 0.0f
+				? -1.0f
+				: Math.Clamp(person.FireCharge, 0.0f, 1.0f);
 			person.Box ??= Array.Empty<float>();
 		}
 

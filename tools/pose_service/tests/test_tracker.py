@@ -176,6 +176,18 @@ class DuelTrackerTests(unittest.TestCase):
         person = snapshot.people[0]
         self.assertEqual(person.fire_seq, 1)
         self.assertGreaterEqual(person.charge, 0.9)
+        self.assertGreaterEqual(person.fire_charge, 0.9)
+
+        # O hold termina e charge zera, mas fire_charge continua publicado.
+        for _ in range(4):
+            snapshot = tracker.update([Detection(BOX)], dt=0.5)
+
+        person = snapshot.people[0]
+        self.assertEqual(person.fire_seq, 1)
+        self.assertEqual(person.gesture, "idle")
+        self.assertAlmostEqual(person.charge, 0.0)
+        self.assertGreaterEqual(person.fire_charge, 0.9)
+        self.assertGreaterEqual(person.to_payload()["fire_charge"], 0.9)
 
     def test_duel_off_keeps_slot_empty(self) -> None:
         tracker = Tracker(min_hits=1)
