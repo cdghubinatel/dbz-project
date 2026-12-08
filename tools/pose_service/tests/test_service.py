@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -395,6 +397,42 @@ class DuelServiceIntegrationTests(unittest.TestCase):
         self.assertGreater(person["charge"], 0.0)
         self.assertIn("fire_seq", person)
         self.assertIn("fire_charge", person)
+
+    def test_gesture_transitions_are_logged_with_raw_flags(self) -> None:
+        replay = [
+            {
+                "time": 0.0,
+                "detected": 1,
+                "raised": 0,
+                "people": [{"hands_together": True}],
+            },
+            {
+                "time": 0.5,
+                "detected": 1,
+                "raised": 0,
+                "people": [{"hands_together": True}],
+            },
+            {
+                "time": 1.0,
+                "detected": 1,
+                "raised": 0,
+                "people": [{"arms_extended": True}],
+            },
+        ]
+        service = self._service(replay, quiet=False)
+
+        output = io.StringIO()
+        with redirect_stdout(output):
+            service.process(0.0)
+            service.process(0.5)
+            service.process(1.0)
+
+        text = output.getvalue()
+        self.assertIn("[pose] gesto", text)
+        self.assertIn("hands=1", text)
+        self.assertIn("gesture=charging", text)
+        self.assertIn("arms=1", text)
+        self.assertIn("gesture=firing", text)
 
     def test_tracker_uses_real_dt(self) -> None:
         replay = [

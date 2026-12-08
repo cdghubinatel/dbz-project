@@ -89,6 +89,7 @@ class PoseService:
         self._pending_roi: list[float] | None = None
         self._calibration_requested = False
         self._pending_lock = threading.Lock()
+        self._last_gesture_state: dict[int, tuple] = {}
 
     @property
     def fps(self) -> float:
@@ -186,6 +187,7 @@ class PoseService:
         else:
             self.last_snapshot = snapshot
 
+        self._log_gestures(snapshot)
         self.status = status
         self.seq += 1
 
@@ -470,6 +472,39 @@ class PoseService:
         cv2.imshow(self._preview_window, image)
         if cv2.waitKey(1) & 0xFF in (27, ord("q")):
             self._stop = True
+
+    def _log_gestures(self, snapshot: Snapshot) -> None:
+        """Loga transições de gesto com as flags brutas para calibração."""
+        if self.config.quiet or self.config.duel_slots == "off":
+            self._last_gesture_state.clear()
+            return
+
+        current: dict[int, tuple] = {}
+
+        for person in snapshot.people:
+            state = (
+                person.id,
+                person.gesture,
+                person.fire_seq,
+                person.hands_together,
+                person.arms_extended,
+            )
+            current[person.id] = state
+
+            # Só loga mudanças: a carga muda a cada frame e poluiria o log.
+            if self._last_gesture_state.get(person.id) != state:
+                charge = 0.0 if person.charge is None else person.charge
+                fire_seq = 0 if person.fire_seq is None else person.fire_seq
+                print(
+                    f"[pose] gesto id={person.id} "
+                    f"hands={int(person.hands_together)} "
+                    f"arms={int(person.arms_extended)} "
+                    f"gesture={person.gesture} "
+                    f"charge={charge:.2f} fire_seq={fire_seq}",
+                    flush=True,
+                )
+
+        self._last_gesture_state = current
 
     def _log_if_needed(self, now: float) -> None:
         if self.config.quiet:

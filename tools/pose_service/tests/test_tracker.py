@@ -189,6 +189,25 @@ class DuelTrackerTests(unittest.TestCase):
         self.assertGreaterEqual(person.fire_charge, 0.9)
         self.assertGreaterEqual(person.to_payload()["fire_charge"], 0.9)
 
+    def test_snapshot_exposes_raw_gesture_flags(self) -> None:
+        tracker = self.make_duel_tracker()
+
+        snapshot = tracker.update(
+            [Detection(BOX, hands_together=True, arms_extended=False)], dt=0.1
+        )
+        person = snapshot.people[0]
+
+        self.assertTrue(person.hands_together)
+        self.assertFalse(person.arms_extended)
+
+        snapshot = tracker.update(
+            [Detection(BOX, hands_together=False, arms_extended=True)], dt=0.1
+        )
+        person = snapshot.people[0]
+
+        self.assertFalse(person.hands_together)
+        self.assertTrue(person.arms_extended)
+
     def test_duel_off_keeps_slot_empty(self) -> None:
         tracker = Tracker(min_hits=1)
         snapshot = tracker.update([Detection(BOX)], dt=0.1)

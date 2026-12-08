@@ -114,6 +114,19 @@ Sem câmera, `DUEL_KEYS=1` troca a entrada do jogador A pelo teclado:
 
 É uma ferramenta de depuração, não o modo de operação.
 
+## Diagnóstico do gesto
+
+O serviço loga cada **transição** de gesto por track, com as flags brutas que a
+produziram:
+
+```
+[pose] gesto id=1 hands=0 arms=1 gesture=firing charge=1.00 fire_seq=1
+```
+
+`hands=1` é a pose de carga e `arms=1` a de disparo. Se o gesto não mudar para
+`firing` quando você estica os braços, esse log mostra qual flag o detector não
+reconheceu.
+
 ## Replay e autoplay
 
 Sem câmera, o serviço em replay exercita o caminho completo:

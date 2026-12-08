@@ -51,6 +51,9 @@ class TrackView:
     charge: float | None = None
     fire_seq: int | None = None
     fire_charge: float | None = None
+    # Flags brutas do frame; usadas só para diagnóstico, não vão no protocolo.
+    hands_together: bool = False
+    arms_extended: bool = False
 
     def to_payload(self) -> dict:
         data = {
@@ -93,6 +96,8 @@ class _Track:
     raised: bool = False
     raised_on: int = 0
     raised_off: int = 0
+    hands_together: bool = False
+    arms_extended: bool = False
     gesture: "GestureState | None" = field(default=None)
 
     def observe(self, detection: Detection, raised_on_frames: int, raised_off_frames: int) -> None:
@@ -100,6 +105,8 @@ class _Track:
         self.confidence = detection.confidence
         self.hits += 1
         self.misses = 0
+        self.hands_together = detection.hands_together
+        self.arms_extended = detection.arms_extended
 
         if detection.raised:
             self.raised_on += 1
@@ -191,6 +198,8 @@ class Tracker:
         for track in self._tracks:
             if track.id not in matched_ids:
                 track.misses += 1
+                track.hands_together = False
+                track.arms_extended = False
                 if track.gesture is not None:
                     track.gesture.update(False, False, dt)
 
@@ -203,6 +212,8 @@ class Tracker:
                     raised=detection.raised and self.raised_on_frames <= 1,
                     raised_on=1 if detection.raised else 0,
                     raised_off=0 if detection.raised else 1,
+                    hands_together=detection.hands_together,
+                    arms_extended=detection.arms_extended,
                     gesture=self._make_gesture(),
                 )
             )
@@ -238,6 +249,8 @@ class Tracker:
                 fire_charge=(
                     track.gesture.fire_charge if track.gesture is not None else None
                 ),
+                hands_together=track.hands_together,
+                arms_extended=track.arms_extended,
             )
             for track in active
         )
