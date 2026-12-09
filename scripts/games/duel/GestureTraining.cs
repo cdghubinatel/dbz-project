@@ -185,6 +185,7 @@ public partial class GestureTraining : Node3D
 		};
 
 		root.AddChild(_preview);
+		_preview.SetEnabled(true);
 	}
 
 	private static Label MakeLabel(string text, Font font, int size, Color color, bool outline = false)

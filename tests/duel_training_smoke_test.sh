@@ -23,14 +23,15 @@ trap cleanup EXIT
 sleep 1
 PYTHONPATH="$ROOT/tools" python3 "$ROOT/tools/run_pose_service.py" \
   --source none --detector replay --replay "$ROOT/replays/kamehameha_duel.json" \
-  --duel-slots single --fps 24 --duration 30 --no-control \
-  --session-token "$TOKEN" --quiet >/tmp/genki-dama-training-service.log 2>&1 &
+  --duel-slots single --fps 24 --duration 30 --control-port 5007 \
+  --session-token "$TOKEN" >/tmp/genki-dama-training-service.log 2>&1 &
 SERVICE_PID=$!
 
 wait "$GODOT_PID"
 
 grep -q "Treino: carga detectada" "$LOG"
 grep -q "Treino: disparo detectado" "$LOG"
+grep -q 'GET /preview.jpg HTTP/1.1' /tmp/genki-dama-training-service.log
 
 if grep -qE "^(ERROR|SCRIPT ERROR)" "$LOG"; then
   echo "Treino smoke falhou: erros de script no log." >&2
