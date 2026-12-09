@@ -9,10 +9,11 @@
 - **B. Confronto de feixes — concluída**
   - Quando os dois disparam juntos, os feixes se encontram e disputam por ~0,9 s
     antes do resultado (`DuelRules.ClashDamage`).
-- **C. Arcade/totem**
+- **C. Arcade/totem — concluída**
   - Modo atração: CPU × CPU no menu, com “pressione para jogar”.
-  - Ranking do duelo: partidas, vitórias, melhor carga e sequência.
+  - Ranking do duelo focado em torneios: torneios, lutas e melhor carga.
   - Revanche rápida no fim da partida.
+  - Torneio local de 4/8 jogadores com chave e campeão.
 
 ## Próximos passos
 
@@ -21,8 +22,6 @@
 
 ## Depois
 
-- Torneio local com chave e ranking (projeto próprio, precisa de fluxo de 4/8
-  jogadores e UI de bracket).
 - Atordoamento e janela de contra-ataque.
 - Power-ups (Kaio-ken/transformação) com custo de carga.
 - Novos personagens e arenas.

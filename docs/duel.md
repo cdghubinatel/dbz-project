@@ -12,6 +12,8 @@ A trilha de fundo é a mesma do Genki Dama (`dbz_soundtrack.mp3`, em loop).
 | **Humano × CPU** | Um jogador (`slot: center`) | Você controla Goku; o Kid Buu carrega e dispara por IA. |
 | **2 jogadores** | Dois jogadores (`slot: left/right`) | Goku à esquerda, Kid Buu à direita. Cada um no seu lado do quadro. |
 | **Treino de gesto** | Um jogador (`slot: center`) | Sem HP nem rounds: valida carga e disparo com checklist ao vivo. |
+| **Torneio local** | 4 ou 8 jogadores, 2 por luta | Chave de eliminação; o vencedor avança até a final. |
+| **Atração** | CPU × CPU | Depois de 20 s parado no menu; qualquer tecla volta ao menu. |
 
 O modo fica salvo em `user://settings.cfg` (`[games] duel_mode`).
 
@@ -142,6 +144,21 @@ produziram:
 `hands=1` é a pose de carga e `arms=1` a de disparo. Se o gesto não mudar para
 `firing` quando você estica os braços, esse log mostra qual flag o detector não
 reconheceu.
+
+## Arcade e torneio
+
+- **Atração:** o `DuelMenu` fica 20 s sem input e abre uma luta CPU × CPU com
+  “MODO ATRAÇÃO”. Ao terminar, outra luta começa sozinha após ~2 s; qualquer
+  tecla ou clique volta ao menu.
+- **Ranking:** focado em torneios. O menu mostra torneios concluídos, lutas de
+  torneio e melhor carga de um disparo válido. Partidas casuais e atração não
+  contam. Persistido em `user://duel_stats.json`.
+- **Revanche:** no resultado casual, `ENTER` reinicia a partida; sem input, o
+  jogo volta ao menu após 3,5 s.
+- **Torneio local:** escolha 4 ou 8 jogadores. A chave mostra as partidas,
+  destaca a próxima e abre o duelo 2P com os nomes “JOGADOR N” nas etiquetas,
+  HP e resultado. O vencedor avança; ao final, o campeão é exibido e o ranking
+  registra a conclusão.
 
 ## Replay e autoplay
 
