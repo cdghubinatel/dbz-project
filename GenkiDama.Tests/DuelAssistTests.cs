@@ -44,4 +44,12 @@ public class DuelAssistTests
         Assert.That(DuelAssist.IsFullCharge(0.98f), Is.True);
         Assert.That(DuelAssist.IsFullCharge(0.97f), Is.False);
     }
+
+    [Test]
+    public void Result_hint_matches_the_mode()
+    {
+        Assert.That(DuelAssist.ResultHint(true, false), Is.Empty);
+        Assert.That(DuelAssist.ResultHint(false, true), Does.Contain("CHAVE"));
+        Assert.That(DuelAssist.ResultHint(false, false), Does.Contain("REVANCHE"));
+    }
 }

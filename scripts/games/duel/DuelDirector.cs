@@ -38,7 +38,7 @@ public partial class DuelDirector : Node3D
 	private string _playerALabel = "GOKU";
 	private string _playerBLabel = "KID BUU";
 	private string _returnScene = "";
-	private float _maxCharge;
+	private readonly BestChargeTracker _bestCharge = new();
 	private bool _matchRecorded;
 	private double _attractStartedAt;
 	private Camera3D _camera;
@@ -100,14 +100,29 @@ public partial class DuelDirector : Node3D
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
-		if (!_attract || _clock - _attractStartedAt < 0.5)
+		if (_attract)
+		{
+			if (_clock - _attractStartedAt < 0.5)
+				return;
+
+			if (@event is InputEventKey or InputEventMouseButton)
+			{
+				DuelLaunch.Clear();
+				GetTree().ChangeSceneToFile(MenuScene);
+			}
+
+			return;
+		}
+
+		if (!@event.IsActionPressed("ui_cancel"))
 			return;
 
-		if (@event is InputEventKey or InputEventMouseButton)
-		{
-			DuelLaunch.Clear();
-			GetTree().ChangeSceneToFile(MenuScene);
-		}
+		DuelLaunch.Clear();
+		string target =
+			_tournament && !string.IsNullOrEmpty(_returnScene)
+				? _returnScene
+				: MenuScene;
+		GetTree().ChangeSceneToFile(target);
 	}
 
 	public override void _ExitTree()
@@ -185,9 +200,6 @@ public partial class DuelDirector : Node3D
 		_goku.SetOutOfFrame(_inputA.OutOfFrame);
 		_buu.SetOutOfFrame(_inputB.OutOfFrame);
 
-		if (_tournament && _flow.Phase == DuelPhase.Fight)
-			_maxCharge = Math.Max(_maxCharge, Math.Max(_inputA.Charge, _inputB.Charge));
-
 		if (_flow.Phase == DuelPhase.Fight)
 		{
 			if (_flow.ClashPending)
@@ -235,7 +247,7 @@ public partial class DuelDirector : Node3D
 					_matchRecorded = true;
 					string winner =
 						_flow.WinsA > _flow.WinsB ? _playerALabel : _playerBLabel;
-					DuelStats.RecordTournamentMatch(_maxCharge);
+					DuelStats.RecordTournamentMatch(_bestCharge.Best);
 					TournamentRuntime.SetPendingWinner(winner);
 					GetTree().ChangeSceneToFile(
 						string.IsNullOrEmpty(_returnScene) ? MenuScene : _returnScene
@@ -288,6 +300,9 @@ public partial class DuelDirector : Node3D
 		}
 
 		_flow.RegisterFire(new FireEvent(duelistId, charge, _clock, false));
+
+		if (_tournament)
+			_bestCharge.ObserveShot(charge, false);
 
 		if (duelistId == "goku")
 			(_inputB as CpuDuelistInput)?.NotifyOpponentFire(_clock);
@@ -486,12 +501,8 @@ public partial class DuelDirector : Node3D
 							? $"{_playerALabel} VENCE!"
 							: $"{_playerBLabel} VENCE!";
 				_hud.SetCenter(winner);
-				_hud.SetHint(
-					_attract
-						? ""
-						: "ENTER PARA REVANCHE  //  VOLTANDO AO MENU..."
-				);
 				_hud.ShowTutorial(false);
+				_hud.SetHint(DuelAssist.ResultHint(_attract, _tournament));
 				GD.Print($"Duel: resultado — {winner}");
 				break;
 		}

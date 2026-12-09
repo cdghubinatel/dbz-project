@@ -9,6 +9,17 @@ public static class DuelAssist
 
 	public static bool IsFullCharge(float charge) => charge >= FullCharge;
 
+	public static string ResultHint(bool attract, bool tournament)
+	{
+		if (attract)
+			return "";
+
+		if (tournament)
+			return "VOLTANDO À CHAVE...";
+
+		return "ENTER PARA REVANCHE  //  VOLTANDO AO MENU...";
+	}
+
 	public static string Text(string player, IDuelistInput input, string character)
 	{
 		if (input is CpuDuelistInput)

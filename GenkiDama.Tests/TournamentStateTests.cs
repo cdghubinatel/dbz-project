@@ -32,6 +32,23 @@ public class TournamentStateTests
     }
 
     [Test]
+    public void Eight_player_bracket_advances_to_a_champion()
+    {
+        TournamentState state = TournamentState.Create(8);
+
+        state.Advance("JOGADOR 1");
+        state.Advance("JOGADOR 3");
+        state.Advance("JOGADOR 5");
+        state.Advance("JOGADOR 7");
+        state.Advance("JOGADOR 1");
+        state.Advance("JOGADOR 5");
+        state.Advance("JOGADOR 1");
+
+        Assert.That(state.IsComplete, Is.True);
+        Assert.That(state.Champion, Is.EqualTo("JOGADOR 1"));
+    }
+
+    [Test]
     public void Invalid_winner_is_rejected()
     {
         TournamentState state = TournamentState.Create(4);

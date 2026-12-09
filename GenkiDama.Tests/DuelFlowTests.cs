@@ -94,6 +94,40 @@ public class DuelFlowTests
     }
 
     [Test]
+    public void Clash_knockout_ends_round_at_resolution()
+    {
+        DuelFlow flow = InFight();
+        flow.ApplyDamage(B, 90); // B fica com 10
+
+        flow.RegisterFire(new FireEvent(A, 0.8f, 101.0, false));
+        flow.RegisterFire(new FireEvent(B, 0.4f, 101.1, false));
+
+        flow.Tick(101.3);
+        Assert.That(flow.Phase, Is.EqualTo(DuelPhase.Fight));
+        Assert.That(flow.HpB, Is.EqualTo(10));
+
+        flow.Tick(101.3 + DuelFlow.ClashSeconds + 0.01);
+        Assert.That(flow.HpB, Is.EqualTo(0));
+        Assert.That(flow.Phase, Is.EqualTo(DuelPhase.RoundResult));
+        Assert.That(flow.LastRoundReason, Is.EqualTo(DuelRoundReason.Knockout));
+    }
+
+    [Test]
+    public void Pending_clash_is_cleared_on_new_round()
+    {
+        DuelFlow flow = InFight();
+        flow.RegisterFire(new FireEvent(A, 0.8f, 101.0, false));
+        flow.RegisterFire(new FireEvent(B, 0.4f, 101.1, false));
+        flow.Tick(101.3);
+        Assert.That(flow.ClashPending, Is.True);
+
+        flow.StartRound(200.0);
+
+        Assert.That(flow.ClashPending, Is.False);
+        Assert.That(flow.TryTakeClash(out _), Is.False);
+    }
+
+    [Test]
     public void Timeout_waits_for_pending_clash()
     {
         DuelFlow flow = InFight();
