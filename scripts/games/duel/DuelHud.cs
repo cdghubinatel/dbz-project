@@ -15,6 +15,8 @@ public partial class DuelHud : CanvasLayer
 	private Label _assistA;
 	private Label _assistB;
 	private Label _attractLabel;
+	private Label _nameA;
+	private Label _nameB;
 	private PosePreview _preview;
 	private bool _fullA;
 	private bool _fullB;
@@ -115,6 +117,14 @@ public partial class DuelHud : CanvasLayer
 	}
 
 	public void SetPreviewEnabled(bool enabled) => _preview?.SetEnabled(enabled);
+
+	public void SetPlayerNames(string playerA, string playerB)
+	{
+		if (_nameA != null)
+			_nameA.Text = playerA;
+		if (_nameB != null)
+			_nameB.Text = playerB;
+	}
 
 	public void SetAttract(bool visible)
 	{
@@ -314,6 +324,11 @@ public partial class DuelHud : CanvasLayer
 				right
 			);
 			label.Text = title;
+
+			if (right)
+				_nameB = label;
+			else
+				_nameA = label;
 		}
 
 		return bar;

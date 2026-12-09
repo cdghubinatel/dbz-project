@@ -77,8 +77,8 @@ public partial class DuelMenu : Control
 			AnchorBottom = 0.5f,
 			OffsetLeft = -380.0f,
 			OffsetRight = 380.0f,
-			OffsetTop = -240.0f,
-			OffsetBottom = 240.0f,
+			OffsetTop = -320.0f,
+			OffsetBottom = 320.0f,
 		};
 
 		column.AddThemeConstantOverride("separation", 14);
@@ -90,6 +90,9 @@ public partial class DuelMenu : Control
 		column.AddChild(BuildButton("2 JOGADORES", "Um de cada lado do enquadramento", Cyan, "2p"));
 		column.AddChild(
 			BuildButton("TREINO DE GESTO", "Aprenda a carregar e disparar", Cyan, "training")
+		);
+		column.AddChild(
+			BuildButton("TORNEIO LOCAL", "Chave de 4 ou 8 jogadores", Gold, "tournament")
 		);
 
 		Button back = BuildButton("VOLTAR", "Escolher outro jogo", Muted, null);
@@ -152,6 +155,12 @@ public partial class DuelMenu : Control
 			if (mode == "training")
 			{
 				GetTree().ChangeSceneToFile("res://scenes/games/duel/GestureTraining.tscn");
+				return;
+			}
+
+			if (mode == "tournament")
+			{
+				GetTree().ChangeSceneToFile("res://scenes/games/duel/TournamentBracket.tscn");
 				return;
 			}
 

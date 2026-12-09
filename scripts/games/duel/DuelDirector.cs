@@ -28,8 +28,18 @@ public partial class DuelDirector : Node3D
 	private int _hpA;
 	private int _hpB;
 	private bool _autoplay;
+
+	private bool TwoPlayers =>
+		(_tournament || GameSettings.DuelMode == "2p") && !_autoplay;
+
 	private DuelLaunchMode _launchMode;
 	private bool _attract;
+	private bool _tournament;
+	private string _playerALabel = "GOKU";
+	private string _playerBLabel = "KID BUU";
+	private string _returnScene = "";
+	private float _maxCharge;
+	private bool _matchRecorded;
 	private double _attractStartedAt;
 	private Camera3D _camera;
 	private readonly HitStop _hitStop = new();
@@ -44,6 +54,16 @@ public partial class DuelDirector : Node3D
 
 		_launchMode = DuelLaunch.Mode;
 		_attract = _launchMode == DuelLaunchMode.Attract;
+		_tournament = _launchMode == DuelLaunchMode.Tournament;
+		_playerALabel = DuelLaunch.PlayerALabel;
+		_playerBLabel = DuelLaunch.PlayerBLabel;
+		_returnScene = DuelLaunch.ReturnScene;
+
+		if (string.IsNullOrEmpty(_playerALabel))
+			_playerALabel = "GOKU";
+		if (string.IsNullOrEmpty(_playerBLabel))
+			_playerBLabel = "KID BUU";
+
 		DuelLaunch.Clear();
 		_autoplay = _attract || OS.GetEnvironment("DUEL_AUTOPLAY") == "1";
 
@@ -124,7 +144,7 @@ public partial class DuelDirector : Node3D
 
 		DuelPoseFrame frame = null;
 		_pose?.TryGetLatest(out frame);
-		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
+		bool twoPlayers = TwoPlayers;
 		_hud.UpdatePreview(frame, twoPlayers);
 
 		if (!_started)
@@ -164,6 +184,9 @@ public partial class DuelDirector : Node3D
 		_buu.SetCharge(_inputB.Charge);
 		_goku.SetOutOfFrame(_inputA.OutOfFrame);
 		_buu.SetOutOfFrame(_inputB.OutOfFrame);
+
+		if (_tournament && _flow.Phase == DuelPhase.Fight)
+			_maxCharge = Math.Max(_maxCharge, Math.Max(_inputA.Charge, _inputB.Charge));
 
 		if (_flow.Phase == DuelPhase.Fight)
 		{
@@ -205,6 +228,20 @@ public partial class DuelDirector : Node3D
 					GetTree().ReloadCurrentScene();
 				}
 			}
+			else if (_tournament)
+			{
+				if (_clock - _phaseSince > 2.5 && !_matchRecorded)
+				{
+					_matchRecorded = true;
+					string winner =
+						_flow.WinsA > _flow.WinsB ? _playerALabel : _playerBLabel;
+					DuelStats.RecordTournamentMatch(_maxCharge);
+					TournamentRuntime.SetPendingWinner(winner);
+					GetTree().ChangeSceneToFile(
+						string.IsNullOrEmpty(_returnScene) ? MenuScene : _returnScene
+					);
+				}
+			}
 			else
 			{
 				if (Input.IsActionJustPressed("ui_accept"))
@@ -221,12 +258,12 @@ public partial class DuelDirector : Node3D
 
 	private void UpdateAssist()
 	{
-		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
+		bool twoPlayers = TwoPlayers;
 
-		_hud.SetAssist(0, DuelAssist.Text("P1", _inputA, "GOKU"), DuelAssist.Color(_inputA));
+		_hud.SetAssist(0, DuelAssist.Text("P1", _inputA, _playerALabel), DuelAssist.Color(_inputA));
 
 		if (twoPlayers)
-			_hud.SetAssist(1, DuelAssist.Text("P2", _inputB, "KID BUU"), DuelAssist.Color(_inputB));
+			_hud.SetAssist(1, DuelAssist.Text("P2", _inputB, _playerBLabel), DuelAssist.Color(_inputB));
 		else
 			_hud.SetAssist(1, "", new Color(0.6f, 0.7f, 0.8f));
 	}
@@ -446,8 +483,8 @@ public partial class DuelDirector : Node3D
 					_flow.WinsA == _flow.WinsB
 						? "EMPATE!"
 						: _flow.WinsA > _flow.WinsB
-							? "GOKU VENCE!"
-							: "KID BUU VENCE!";
+							? $"{_playerALabel} VENCE!"
+							: $"{_playerBLabel} VENCE!";
 				_hud.SetCenter(winner);
 				_hud.SetHint(
 					_attract
@@ -495,9 +532,20 @@ public partial class DuelDirector : Node3D
 
 
 
-		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
-		_goku.SetNameTag(twoPlayers ? "P1  •  GOKU" : "VOCÊ  •  GOKU", new Color(0.4f, 0.85f, 1.0f));
-		_buu.SetNameTag(twoPlayers ? "P2  •  KID BUU" : "CPU  •  KID BUU", new Color(1.0f, 0.45f, 0.45f));
+		bool twoPlayers = TwoPlayers;
+		string labelA = _tournament
+			? _playerALabel
+			: twoPlayers
+				? "P1  •  GOKU"
+				: "VOCÊ  •  GOKU";
+		string labelB = _tournament
+			? _playerBLabel
+			: twoPlayers
+				? "P2  •  KID BUU"
+				: "CPU  •  KID BUU";
+
+		_goku.SetNameTag(labelA, new Color(0.4f, 0.85f, 1.0f));
+		_buu.SetNameTag(labelB, new Color(1.0f, 0.45f, 0.45f));
 
 		(_buu.Model as KidBuuController)?.SetChestGlowVisible(false);
 	}
@@ -539,11 +587,12 @@ public partial class DuelDirector : Node3D
 		AddChild(_hud);
 		_hud.SetPreviewEnabled(!_attract);
 		_hud.SetAttract(_attract);
+		_hud.SetPlayerNames(_playerALabel, _playerBLabel);
 	}
 
 	private void BuildInputs()
 	{
-		bool twoPlayers = GameSettings.DuelMode == "2p" && !_autoplay;
+		bool twoPlayers = TwoPlayers;
 
 		if (_autoplay)
 		{
