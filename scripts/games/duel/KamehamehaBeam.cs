@@ -74,8 +74,8 @@ public partial class KamehamehaBeam : Node3D
 	}
 
 	/// <summary>
-	/// Dois feixes se encontram no meio do caminho. O ponto de encontro desliza
-	/// na direção do perdedor conforme a diferença de carga.
+	/// Dois feixes se encontram no meio do caminho. O ponto de encontro fica
+	/// deslocado na direção do vencedor conforme a diferença de carga.
 	/// </summary>
 	public void StartClash(
 		Vector3 fromA,

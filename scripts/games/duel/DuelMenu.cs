@@ -44,6 +44,14 @@ public partial class DuelMenu : Control
 			_idle.Reset();
 	}
 
+	public override void _Notification(int what)
+	{
+		// Ao voltar o foco, o tempo parado fora da janela não deve abrir a
+		// atração imediatamente.
+		if (what == NotificationWMWindowFocusIn)
+			_idle.Reset();
+	}
+
 	public override void _UnhandledInput(InputEvent @event)
 	{
 		_idle.Reset();

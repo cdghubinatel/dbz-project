@@ -31,6 +31,21 @@ public class DuelStatsTests
     }
 
     [Test]
+    public void Codec_ignores_unknown_fields()
+    {
+        // Arquivos antigos/novos podem trazer campos que este build não conhece;
+        // eles não podem impedir o ranking de carregar.
+        DuelStatsData parsed = DuelStatsCodec.Deserialize(
+            "{\"tournaments_completed\":3,\"tournament_matches\":7,"
+                + "\"best_charge\":0.8,\"future_field\":{\"x\":1}}"
+        );
+
+        Assert.That(parsed.TournamentsCompleted, Is.EqualTo(3));
+        Assert.That(parsed.TournamentMatches, Is.EqualTo(7));
+        Assert.That(parsed.BestCharge, Is.EqualTo(0.8f).Within(0.001f));
+    }
+
+    [Test]
     public void Tournament_match_counts_and_raises_best_charge()
     {
         DuelStatsData data = DuelStats.ApplyMatch(default, 0.7f);

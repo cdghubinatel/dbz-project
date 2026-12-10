@@ -129,7 +129,7 @@ public partial class DuelDirector : Node3D
 	{
 		Engine.TimeScale = 1.0;
 
-		foreach (Tween tween in _damageTweens)
+		foreach (Tween tween in _damageTweens.ToArray())
 			tween.Kill();
 
 		_damageTweens.Clear();
@@ -272,10 +272,18 @@ public partial class DuelDirector : Node3D
 	{
 		bool twoPlayers = TwoPlayers;
 
-		_hud.SetAssist(0, DuelAssist.Text("P1", _inputA, _playerALabel), DuelAssist.Color(_inputA));
+		_hud.SetAssist(
+			0,
+			DuelAssist.Text(_tournament ? _playerALabel : "P1", _inputA, _playerALabel),
+			DuelAssist.Color(_inputA)
+		);
 
 		if (twoPlayers)
-			_hud.SetAssist(1, DuelAssist.Text("P2", _inputB, _playerBLabel), DuelAssist.Color(_inputB));
+			_hud.SetAssist(
+				1,
+				DuelAssist.Text(_tournament ? _playerBLabel : "P2", _inputB, _playerBLabel),
+				DuelAssist.Color(_inputB)
+			);
 		else
 			_hud.SetAssist(1, "", new Color(0.6f, 0.7f, 0.8f));
 	}
@@ -408,6 +416,7 @@ public partial class DuelDirector : Node3D
 
 		Tween tween = CreateTween();
 		_damageTweens.Add(tween);
+		tween.Finished += () => _damageTweens.Remove(tween);
 		tween.TweenProperty(label, "global_position", start + Vector3.Up * 0.7f, 0.55f);
 		tween.Parallel().TweenProperty(label, "modulate:a", 0.0f, 0.55f);
 		tween.TweenCallback(

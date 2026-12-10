@@ -13,11 +13,12 @@ DUEL_AUTOPLAY=1 "$GODOT_BIN" \
   --headless \
   --path "$PROJECT_ROOT" \
   scenes/games/duel/Duel.tscn \
-  --quit-after 6000 \
+  --quit-after 12000 \
   2>&1 | tee "$LOG"
 
 grep -q "round iniciado" "$LOG"
 grep -qE "Duel: dano em .* HP ([0-9]|[1-9][0-9])\.$" "$LOG"
+grep -q "Duel: confronto" "$LOG"
 grep -q "Duel: resultado" "$LOG"
 
 if grep -qE "^(ERROR|SCRIPT ERROR)" "$LOG"; then

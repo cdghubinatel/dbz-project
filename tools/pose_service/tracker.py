@@ -51,7 +51,7 @@ class TrackView:
     charge: float | None = None
     fire_seq: int | None = None
     fire_charge: float | None = None
-    # Flags brutas do frame; usadas só para diagnóstico, não vão no protocolo.
+    # Flags brutas do frame; vão no protocolo para o treino mostrar o sinal.
     hands_together: bool = False
     arms_extended: bool = False
 

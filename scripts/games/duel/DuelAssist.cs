@@ -37,7 +37,7 @@ public static class DuelAssist
 		if (input.Charge > 0.03f)
 			return $"{player}  //  CARREGANDO {input.Charge * 100.0f:0}%";
 
-		return $"{player}  //  MÃOS JUNTAS NO QUADRIL";
+		return $"{player}  //  MÃOS NO QUADRIL";
 	}
 
 	public static Color Color(IDuelistInput input)

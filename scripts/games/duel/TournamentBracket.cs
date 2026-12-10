@@ -161,6 +161,7 @@ public partial class TournamentBracket : Control
 			column.AddChild(
 				MakeLabel($"CAMPEÃO: {state.Champion}", _fontTitle, 40, Gold, true)
 			);
+			AddStats(column);
 			column.AddChild(MakeButton("NOVO TORNEIO", "Zerar e montar outra chave", Gold, NewTournament));
 			return;
 		}
@@ -176,6 +177,11 @@ public partial class TournamentBracket : Control
 		);
 		column.AddChild(MakeButton("COMEÇAR LUTA", "Abrir o duelo 2 jogadores", Gold, StartCurrentMatch));
 
+		AddStats(column);
+	}
+
+	private void AddStats(VBoxContainer column)
+	{
 		DuelStatsData stats = DuelStats.Data;
 		column.AddChild(
 			MakeLabel(

@@ -18,8 +18,8 @@ public partial class DuelHud : CanvasLayer
 	private Label _nameA;
 	private Label _nameB;
 	private PosePreview _preview;
-	private bool _fullA;
-	private bool _fullB;
+	private readonly FullChargeLatch _fullA = new();
+	private readonly FullChargeLatch _fullB = new();
 	private Tween _pulseA;
 	private Tween _pulseB;
 
@@ -131,6 +131,12 @@ public partial class DuelHud : CanvasLayer
 		if (_attractLabel != null)
 			_attractLabel.Visible = visible;
 
+		// O aviso de atração ocupa a mesma faixa da assistência.
+		if (_assistA != null)
+			_assistA.Visible = !visible;
+		if (_assistB != null)
+			_assistB.Visible = !visible;
+
 		if (_preview != null)
 			_preview.Visible = !visible;
 	}
@@ -219,14 +225,14 @@ public partial class DuelHud : CanvasLayer
 
 	private void UpdateFullCharge(int index, float charge)
 	{
-		bool full = DuelAssist.IsFullCharge(charge);
-
 		if (index == 0)
 		{
-			if (full == _fullA)
+			bool wasFull = _fullA.Active;
+			bool full = _fullA.Update(charge);
+
+			if (full == wasFull)
 				return;
 
-			_fullA = full;
 			_pulseA?.Kill();
 			_pulseA = null;
 
@@ -244,14 +250,16 @@ public partial class DuelHud : CanvasLayer
 			return;
 		}
 
-		if (full == _fullB)
+		bool wasFullB = _fullB.Active;
+		bool fullB = _fullB.Update(charge);
+
+		if (fullB == wasFullB)
 			return;
 
-		_fullB = full;
 		_pulseB?.Kill();
 		_pulseB = null;
 
-		if (full)
+		if (fullB)
 		{
 			_pulseB = CreateTween().SetLoops();
 			_pulseB.TweenProperty(_chargeB, "modulate", new Color(1.5f, 1.35f, 0.6f), 0.25f);
@@ -270,7 +278,7 @@ public partial class DuelHud : CanvasLayer
 	public void ShowTutorial(bool visible)
 	{
 		_hint.Text = visible
-			? "MÃOS JUNTAS NO QUADRIL = CARREGAR   //   BRAÇOS ESTENDIDOS = DISPARAR"
+			? "MÃOS NO QUADRIL = CARREGAR   //   BRAÇOS ESTENDIDOS = DISPARAR"
 			: "";
 	}
 
