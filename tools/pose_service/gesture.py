@@ -1,9 +1,10 @@
 """Geometria do gesto de Kamehameha a partir dos 17 keypoints COCO.
 
 O gesto é lido apenas em 2D, então não depende de profundidade: carga é
-"mãos juntas na altura do quadril, braços dobrados"; disparo é "mãos separadas
-na altura do peito, braços esticados". A classificação é pura para poder ser
-testada sem modelo nem câmera.
+"mãos na altura do quadril, cotovelos dobrados"; disparo é "mãos separadas na
+altura do peito, braços esticados". As distâncias usam o tronco (ombro→quadril)
+como escala, para continuar valendo quando a webcam corta as pernas. A
+classificação é pura para poder ser testada sem modelo nem câmera.
 """
 
 from __future__ import annotations
@@ -25,16 +26,20 @@ ARMS = (
     (RIGHT_SHOULDER, RIGHT_ELBOW, RIGHT_WRIST),
 )
 
-CHARGE_WRIST_SPREAD = 0.35
-CHARGE_ARM_REACH = 0.55
-CHARGE_HIP_MARGIN = 0.15
-FIRE_SHOULDER_MARGIN = 0.25
-# Braços estendidos ficam na altura do peito: exigir os punhos até 20% da
-# altura abaixo do ombro separa o disparo de braços relaxados/caídos.
-FIRE_CHEST_DROP = 0.20
+# Todas as distâncias são relativas ao tronco (ombro→quadril), não à altura
+# visível. Numa webcam de mesa as pernas somem do quadro; usar a altura
+# visível encolhia a escala e rejeitava poses válidas de carga e disparo.
+CHARGE_WRIST_SPREAD = 1.60
+CHARGE_ARM_REACH = 1.60
+CHARGE_HIP_MARGIN = 0.40
+CHARGE_ELBOW_MAX_DEGREES = 140.0
+FIRE_SHOULDER_MARGIN = 0.70
+# Braços estendidos ficam na altura do peito: exigir os punhos até 60% do
+# tronco abaixo do ombro separa o disparo de braços relaxados/caídos.
+FIRE_CHEST_DROP = 0.60
 FIRE_ELBOW_DEGREES = 132.0
-FIRE_HANDS_HIGH = 0.05
-FIRE_HANDS_HIGH_SPREAD = 0.20
+FIRE_HANDS_HIGH = 0.14
+FIRE_HANDS_HIGH_SPREAD = 0.56
 HIP_FALLBACK = 0.35
 
 
@@ -109,6 +114,16 @@ def _hip_y(
     return shoulder_y + HIP_FALLBACK * person_height
 
 
+def _torso_height(shoulder_y: float, hip_y: float, person_height: float) -> float:
+    """Escala estável mesmo com pernas/quadril fora do quadro."""
+    torso = hip_y - shoulder_y
+
+    if torso <= 1e-6:
+        torso = HIP_FALLBACK * person_height
+
+    return max(torso, 1e-6)
+
+
 def hands_together(
     keypoints: Sequence[Sequence[float]],
     scores: Sequence[float],
@@ -128,20 +143,35 @@ def hands_together(
 
     shoulder_y = (left_shoulder[1] + right_shoulder[1]) / 2.0
     hip_y = _hip_y(keypoints, scores, threshold, shoulder_y, person_height)
+    torso = _torso_height(shoulder_y, hip_y, person_height)
 
-    if _distance(left_wrist, right_wrist) > CHARGE_WRIST_SPREAD * person_height:
+    if _distance(left_wrist, right_wrist) > CHARGE_WRIST_SPREAD * torso:
         return False
 
-    minimum_y = shoulder_y + CHARGE_HIP_MARGIN * person_height
-    maximum_y = hip_y + CHARGE_HIP_MARGIN * person_height
+    minimum_y = shoulder_y + CHARGE_HIP_MARGIN * torso
+    maximum_y = hip_y + CHARGE_HIP_MARGIN * torso
 
     for wrist in (left_wrist, right_wrist):
         if not minimum_y <= wrist[1] <= maximum_y:
             return False
 
+    if (
+        _distance(left_wrist, left_shoulder) > CHARGE_ARM_REACH * torso
+        or _distance(right_wrist, right_shoulder) > CHARGE_ARM_REACH * torso
+    ):
+        return False
+
+    left_elbow = _point(keypoints, scores, LEFT_ELBOW, threshold)
+    right_elbow = _point(keypoints, scores, RIGHT_ELBOW, threshold)
+
+    if left_elbow is None or right_elbow is None:
+        return False
+
     return (
-        _distance(left_wrist, left_shoulder) <= CHARGE_ARM_REACH * person_height
-        and _distance(right_wrist, right_shoulder) <= CHARGE_ARM_REACH * person_height
+        _elbow_angle(left_shoulder, left_elbow, left_wrist)
+        <= CHARGE_ELBOW_MAX_DEGREES
+        and _elbow_angle(right_shoulder, right_elbow, right_wrist)
+        <= CHARGE_ELBOW_MAX_DEGREES
     )
 
 
@@ -163,28 +193,30 @@ def arms_extended(
         return False
 
     shoulder_y = (left_shoulder[1] + right_shoulder[1]) / 2.0
+    hip_y = _hip_y(keypoints, scores, threshold, shoulder_y, person_height)
+    torso = _torso_height(shoulder_y, hip_y, person_height)
 
     # Alternativa natural: as duas mãos acima dos ombros e afastadas, mesmo
     # que os braços venham na direção da câmera (a distância 2D encolhe).
     # Precisa vir antes da faixa de altura, senão mãos muito altas são
     # rejeitadas antes de chegar aqui.
     hands_high = (
-        left_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * person_height
-        and right_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * person_height
+        left_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * torso
+        and right_wrist[1] < shoulder_y - FIRE_HANDS_HIGH * torso
     )
 
     if (
         hands_high
         and _distance(left_wrist, right_wrist)
-        >= FIRE_HANDS_HIGH_SPREAD * person_height
+        >= FIRE_HANDS_HIGH_SPREAD * torso
     ):
         return True
 
     # Braços estendidos à frente/para os lados: os punhos ficam na altura do
     # peito. Não comparamos a distância ombro→punho com a altura do corpo,
     # porque um braço humano (~0.32 da altura) nunca alcança o limiar antigo.
-    minimum_y = shoulder_y - FIRE_SHOULDER_MARGIN * person_height
-    maximum_y = shoulder_y + FIRE_CHEST_DROP * person_height
+    minimum_y = shoulder_y - FIRE_SHOULDER_MARGIN * torso
+    maximum_y = shoulder_y + FIRE_CHEST_DROP * torso
 
     for wrist in (left_wrist, right_wrist):
         if not minimum_y <= wrist[1] <= maximum_y:

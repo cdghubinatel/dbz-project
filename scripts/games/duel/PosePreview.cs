@@ -19,8 +19,8 @@ public partial class PosePreview : Control
 	private float _elapsed;
 	private bool _busy;
 	private bool _enabled;
-	private int _failures;
-	private float _backoffUntil;
+	private readonly PreviewRetry _retry = new();
+	private float _retryDelay;
 
 	public override void _Ready()
 	{
@@ -34,15 +34,15 @@ public partial class PosePreview : Control
 	public void SetEnabled(bool enabled)
 	{
 		_enabled = enabled;
-		_failures = 0;
-		_backoffUntil = 0.0f;
+		_retry.ObserveSuccess();
+		_retryDelay = 0.0f;
 	}
 
 	public override void _Process(double delta)
 	{
 		_elapsed += (float)delta;
 
-		if (!_enabled || _busy || _elapsed < RefreshSeconds || _elapsed < _backoffUntil)
+		if (!_enabled || _busy || _elapsed < RefreshSeconds || _elapsed < _retryDelay)
 			return;
 
 		_elapsed = 0.0f;
@@ -57,8 +57,8 @@ public partial class PosePreview : Control
 
 	private void RegisterFailure()
 	{
-		_failures++;
-		_backoffUntil = _elapsed + Mathf.Min(2.0f, 0.4f * _failures);
+		_retry.ObserveFailure();
+		_retryDelay = _retry.Delay;
 	}
 
 	private void OnRequestCompleted(
@@ -70,13 +70,28 @@ public partial class PosePreview : Control
 	{
 		_busy = false;
 
-		if (result != (long)HttpRequest.Result.Success || responseCode != 200 || body.Length == 0)
+		if (result != (long)HttpRequest.Result.Success)
 		{
 			RegisterFailure();
 			return;
 		}
 
-		_failures = 0;
+		// 404 = serviço no ar, ainda sem frame. Consulta rápida de novo.
+		if (responseCode == 404)
+		{
+			_retry.ObserveMissingFrame();
+			_retryDelay = _retry.Delay;
+			return;
+		}
+
+		if (responseCode != 200 || body.Length == 0)
+		{
+			RegisterFailure();
+			return;
+		}
+
+		_retry.ObserveSuccess();
+		_retryDelay = 0.0f;
 
 		Image image = new();
 

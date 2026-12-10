@@ -19,7 +19,8 @@ O modo fica salvo em `user://settings.cfg` (`[games] duel_mode`).
 
 ## Gestos
 
-- **Carga:** mãos juntas na altura do quadril, braços dobrados.
+- **Carga:** mãos na altura do quadril — juntas ou nas laterais — com os
+  cotovelos dobrados.
 - **Disparo:** braços estendidos à frente (mesmo apontando para a câmera) ou
   abertos para os lados, na altura do peito, com os cotovelos retos. As mãos
   podem estar juntas ou separadas. Também vale levantar as duas mãos acima dos
@@ -125,8 +126,8 @@ Sem câmera, `DUEL_KEYS=1` troca a entrada do jogador A pelo teclado:
 ## Treino de gesto
 
 O botão **TREINO DE GESTO** no menu do duelo abre uma cena sem HP, rounds ou IA.
-Ela mostra a câmera, as flags `hands_together`/`arms_extended` e o progresso:
-mãos juntas → carga; braços esticados → disparo. Ao completar os dois, aparece
+Ela mostra a câmera, as flags `hands_together`/`arms_extended` ao vivo e o
+progresso: mãos no quadril → carga; braços esticados → disparo. Ao completar os dois, aparece
 “PRONTO! VOCÊ DOMINOU O KAMEHAMEHA”. `ESC` volta ao menu.
 
 O smoke `tests/duel_training_smoke_test.sh` exercita a cena com o serviço em

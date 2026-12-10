@@ -20,6 +20,7 @@ public partial class GestureTraining : Node3D
 	private Label _stepFire;
 	private Label _chargeLabel;
 	private Label _statusLabel;
+	private Label _signalLabel;
 	private Label _centerLabel;
 	private ProgressBar _chargeBar;
 
@@ -60,7 +61,7 @@ public partial class GestureTraining : Node3D
 		_lastFireSeen = _state.FireSeen;
 		_lastReady = _state.Ready;
 
-		UpdateHud();
+		UpdateHud(person);
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -69,12 +70,15 @@ public partial class GestureTraining : Node3D
 			GetTree().ChangeSceneToFile(MenuScene);
 	}
 
-	private void UpdateHud()
+	private void UpdateHud(DuelPerson person)
 	{
-		_stepCharge.Text = $"1. MÃOS JUNTAS NO QUADRIL   [{(_state.ChargeSeen ? "✓" : "—")}]";
+		_stepCharge.Text = $"1. MÃOS NO QUADRIL, BRAÇOS DOBRADOS   [{(_state.ChargeSeen ? "✓" : "—")}]";
 		_stepFire.Text = $"2. ESTIQUE OS BRAÇOS       [{(_state.FireSeen ? "✓" : "—")}]";
 		_chargeLabel.Text = $"Carga: {_state.Charge * 100.0f:0}%";
 		_chargeBar.Value = _state.Charge * 100.0f;
+		_signalLabel.Text =
+			$"SINAL: mãos no quadril [{(person?.HandsTogether == true ? "✓" : "—")}]"
+			+ $"  braços esticados [{(person?.ArmsExtended == true ? "✓" : "—")}]";
 
 		if (_state.Ready)
 		{
@@ -97,7 +101,7 @@ public partial class GestureTraining : Node3D
 		else
 		{
 			_centerLabel.Text = "";
-			_statusLabel.Text = "Junte as mãos no quadril e depois estique os braços";
+			_statusLabel.Text = "Mãos no quadril com os cotovelos dobrados; depois estique os braços";
 		}
 	}
 
@@ -160,6 +164,10 @@ public partial class GestureTraining : Node3D
 		_statusLabel = MakeLabel("", bodyFont, 18, new Color(0.62f, 0.75f, 0.86f));
 		_statusLabel.Position = new Vector2(48, 276);
 		root.AddChild(_statusLabel);
+
+		_signalLabel = MakeLabel("", bodyFont, 15, new Color(0.45f, 0.85f, 1.0f));
+		_signalLabel.Position = new Vector2(48, 306);
+		root.AddChild(_signalLabel);
 
 		_centerLabel = MakeLabel("", titleFont, 34, new Color(1.0f, 1.0f, 1.0f), true);
 		_centerLabel.HorizontalAlignment = HorizontalAlignment.Center;

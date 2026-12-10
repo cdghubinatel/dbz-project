@@ -49,6 +49,61 @@ class GestureGeometryTests(unittest.TestCase):
         self.assertFalse(arms_extended(keypoints, scores, THRESHOLD))
         self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "charging")
 
+    def test_hands_on_the_sides_of_the_hips_charge(self) -> None:
+        # Pose natural de Kamehameha: mãos nas laterais do quadril, cotovelos
+        # dobrados para fora. Antes o spread de 0,35 rejeitava essa pose.
+        keypoints, scores = pose(
+            left_elbow=(0.32, 0.48),
+            right_elbow=(0.68, 0.48),
+            left_wrist=(0.35, 0.55),
+            right_wrist=(0.65, 0.55),
+        )
+
+        self.assertTrue(hands_together(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "charging")
+
+    def test_cropped_legs_do_not_break_the_charge_pose(self) -> None:
+        # Webcam de mesa costuma cortar as pernas. A escala não pode ser a
+        # altura visível (que encolhe e rejeita o gesto), e sim o tronco.
+        keypoints, scores = pose(
+            left_elbow=(0.32, 0.48),
+            right_elbow=(0.68, 0.48),
+            left_wrist=(0.35, 0.55),
+            right_wrist=(0.65, 0.55),
+        )
+        for index in (13, 14, 15, 16):
+            keypoints[index] = (0.0, 0.0)
+            scores[index] = 0.0
+
+        self.assertTrue(hands_together(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "charging")
+
+    def test_cropped_legs_do_not_break_the_fire_pose(self) -> None:
+        keypoints, scores = pose(
+            left_elbow=(0.30, 0.45),
+            right_elbow=(0.70, 0.45),
+            left_wrist=(0.05, 0.45),
+            right_wrist=(0.95, 0.45),
+        )
+        for index in (13, 14, 15, 16):
+            keypoints[index] = (0.0, 0.0)
+            scores[index] = 0.0
+
+        self.assertTrue(arms_extended(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
+    def test_hanging_arms_do_not_charge(self) -> None:
+        # Braços caídos: punhos perto do quadril, mas cotovelos retos. O ângulo
+        # do cotovelo separa essa pose da carga.
+        keypoints, scores = pose(
+            left_elbow=(0.43, 0.50),
+            right_elbow=(0.57, 0.50),
+            left_wrist=(0.40, 0.65),
+            right_wrist=(0.60, 0.65),
+        )
+
+        self.assertFalse(hands_together(keypoints, scores, THRESHOLD))
+
     def test_extended_arms_detect_firing_pose(self) -> None:
         keypoints, scores = pose(
             left_elbow=(0.30, 0.35),
