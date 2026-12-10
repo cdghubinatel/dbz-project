@@ -148,6 +148,41 @@ produziram:
 `firing` quando você estica os braços, esse log mostra qual flag o detector não
 reconheceu.
 
+### Painel ao vivo
+
+O treino mostra duas linhas extras no canto esquerdo:
+
+- `DIAG:` — escala do tronco (fração do frame), origem da escala (`quadril`,
+  `fallback` ou `—`), keypoints visíveis, confiança do track, FPS e id. A segunda
+  linha traz a confiança bruta dos punhos e quadris, o ângulo dos cotovelos e o
+  gesto atual. Valores suspeitos (tronco muito pequeno, punho com confiança
+  abaixo de `0.5` ou cotovelo de carga acima de 140°) deixam o texto laranja.
+- `GRAVANDO` — indica que a sessão está sendo gravada, ou avisa quando a
+  gravação encheu ou falhou.
+
+Se o serviço for antigo, aparece `sem telemetria`; se for replay, `sem geometria
+(replay)`. Nesses casos o treino continua funcionando só com as flags.
+
+### Gravação de landmarks
+
+Ao abrir o treino com o serviço interno, o jogo grava automaticamente
+`user://pose/landmarks-AAAAMMDD-HHMMSS.jsonl` (no Linux, dentro de
+`~/.local/share/godot/app_userdata/DBZ Project/pose/`). O arquivo tem uma linha
+de cabeçalho com a configuração e uma linha por frame com caixas, keypoints
+normalizados, scores e o estado dos tracks. **Não há imagens**, só coordenadas e
+scores. Cada sessão para em 20 MB; ao atingir o limite, a gravação fecha e o
+treino segue.
+
+A flag `--record-landmarks CAMINHO` do serviço é transiente: ela vale para a
+execução atual e não é salva no JSON de configuração. Para gerar uma fixture de
+regressão a partir de uma gravação:
+
+```bash
+PYTHONPATH=tools .venv/bin/python -m pose_service.landmarks_fixture \
+  --input ~/.local/share/godot/app_userdata/"DBZ Project"/pose/landmarks-*.jsonl \
+  --output fixture.json
+```
+
 ## Arcade e torneio
 
 - **Atração:** o `DuelMenu` fica 20 s sem input e abre uma luta CPU × CPU com
