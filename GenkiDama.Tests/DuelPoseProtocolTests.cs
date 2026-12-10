@@ -97,4 +97,53 @@ public class DuelPoseProtocolTests
     {
         Assert.Throws<JsonException>(() => DuelPoseProtocol.Parse("not json"));
     }
+
+    [Test]
+    public void Parses_diagnostics_and_frame_state()
+    {
+        const string json = """
+            {"v":2,"seq":1,"status":"ok","detected":1,"raised":0,"fps":20,
+             "telemetry":true,"recording":"on",
+             "people":[{"id":3,"slot":"center","diag":{"torso":0.21,
+             "torso_source":"hips","visible":14,"wrist_conf":[0.93,0.91],
+             "hip_conf":[0.72,0.68],"elbow":[118.0,124.0]}}]}
+            """;
+
+        DuelPoseFrame frame = DuelPoseProtocol.Parse(json);
+        DuelPerson person = frame.People[0];
+
+        Assert.That(frame.Telemetry, Is.True);
+        Assert.That(frame.Recording, Is.EqualTo("on"));
+        Assert.That(person.Diagnostics, Is.Not.Null);
+        Assert.That(person.Diagnostics!.Torso, Is.EqualTo(0.21f).Within(0.001f));
+        Assert.That(person.Diagnostics.WristConfidence, Is.EqualTo(new[] { 0.93f, 0.91f }));
+    }
+
+    [Test]
+    public void Missing_diagnostics_are_safe()
+    {
+        const string json = """{"v":2,"seq":1,"detected":1,"people":[{"id":1}]}""";
+        DuelPoseFrame frame = DuelPoseProtocol.Parse(json);
+        DuelPerson person = frame.People[0];
+
+        Assert.That(person.Diagnostics, Is.Null);
+        Assert.That(frame.Telemetry, Is.False);
+        Assert.That(frame.Recording, Is.Empty);
+    }
+
+    [Test]
+    public void Diagnostics_keep_missing_sentinel_and_clamp_scores()
+    {
+        const string json = """
+            {"v":2,"detected":1,"people":[{"id":1,"diag":{"torso":-1.0,
+             "torso_source":"none","visible":0,"wrist_conf":[-1.0,2.0],
+             "hip_conf":[-1.0,-1.0],"elbow":[-1.0,-1.0]}}]}
+            """;
+
+        GestureDiagnostics diag = DuelPoseProtocol.Parse(json).People[0].Diagnostics!;
+
+        Assert.That(diag.Torso, Is.EqualTo(-1.0f));
+        Assert.That(diag.WristConfidence, Is.EqualTo(new[] { -1.0f, 1.0f }));
+        Assert.That(diag.TorsoSource, Is.EqualTo("none"));
+    }
 }
