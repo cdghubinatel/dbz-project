@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.IO;
 using System.Linq;
 
 /// <summary>
@@ -21,8 +22,11 @@ public partial class GestureTraining : Node3D
 	private Label _chargeLabel;
 	private Label _statusLabel;
 	private Label _signalLabel;
+	private Label _diagLabel;
+	private Label _recordingLabel;
 	private Label _centerLabel;
 	private ProgressBar _chargeBar;
+	private string _recordingPath = "";
 
 	private bool _lastChargeSeen;
 	private bool _lastFireSeen;
@@ -61,7 +65,7 @@ public partial class GestureTraining : Node3D
 		_lastFireSeen = _state.FireSeen;
 		_lastReady = _state.Ready;
 
-		UpdateHud(person);
+		UpdateHud(frame, person);
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -70,7 +74,7 @@ public partial class GestureTraining : Node3D
 			GetTree().ChangeSceneToFile(MenuScene);
 	}
 
-	private void UpdateHud(DuelPerson person)
+	private void UpdateHud(DuelPoseFrame frame, DuelPerson person)
 	{
 		_stepCharge.Text = $"1. MÃOS NO QUADRIL, BRAÇOS DOBRADOS   [{(_state.ChargeSeen ? "✓" : "—")}]";
 		_stepFire.Text = $"2. ESTIQUE OS BRAÇOS       [{(_state.FireSeen ? "✓" : "—")}]";
@@ -79,6 +83,9 @@ public partial class GestureTraining : Node3D
 		_signalLabel.Text =
 			$"SINAL: mãos no quadril [{(person?.HandsTogether == true ? "✓" : "—")}]"
 			+ $"  braços esticados [{(person?.ArmsExtended == true ? "✓" : "—")}]";
+
+		UpdateDiagnostics(frame, person);
+		UpdateRecording(frame);
 
 		if (_state.Ready)
 		{
@@ -104,6 +111,94 @@ public partial class GestureTraining : Node3D
 			_statusLabel.Text = "Mãos no quadril com os cotovelos dobrados; depois estique os braços";
 		}
 	}
+
+	private void UpdateDiagnostics(DuelPoseFrame frame, DuelPerson person)
+	{
+		Color normal = new(0.45f, 0.85f, 1.0f);
+		Color warning = new(1.0f, 0.55f, 0.35f);
+
+		if (frame == null || !frame.Telemetry)
+		{
+			_diagLabel.Text = "DIAG: sem telemetria (serviço antigo)";
+			_diagLabel.Modulate = normal;
+			return;
+		}
+
+		if (person == null)
+		{
+			_diagLabel.Text = "DIAG: aguardando pessoa";
+			_diagLabel.Modulate = normal;
+			return;
+		}
+
+		GestureDiagnostics diag = person.Diagnostics;
+		if (diag == null)
+		{
+			_diagLabel.Text = "DIAG: sem geometria (replay)";
+			_diagLabel.Modulate = normal;
+			return;
+		}
+
+		string source = diag.TorsoSource == "hips"
+			? "quadril"
+			: diag.TorsoSource == "fallback" ? "fallback" : "—";
+
+		_diagLabel.Text =
+			$"DIAG: tronco {FormatValue(diag.Torso, "0.00")} ({source})"
+			+ $"  kp {diag.Visible}/17  conf {person.Confidence:0.00}"
+			+ $"  fps {frame.Fps:0}  track {person.Id}\n"
+			+ $"PUNHOS {FormatScore(diag.WristConfidence, 0)}/{FormatScore(diag.WristConfidence, 1)}"
+			+ $"  QUADRIS {FormatScore(diag.HipConfidence, 0)}/{FormatScore(diag.HipConfidence, 1)}"
+			+ $"  COTOVELOS {FormatAngle(diag.ElbowDegrees, 0)}°/{FormatAngle(diag.ElbowDegrees, 1)}°"
+			+ $"  gesto {person.Gesture}";
+
+		bool suspicious =
+			(diag.Torso >= 0.0f && diag.Torso < 0.10f)
+			|| HasLowScore(diag.WristConfidence)
+			|| (person.Gesture == "charging" && HasBentElbowAbove(diag.ElbowDegrees, 140.0f));
+
+		_diagLabel.Modulate = suspicious ? warning : normal;
+	}
+
+	private void UpdateRecording(DuelPoseFrame frame)
+	{
+		switch (frame?.Recording)
+		{
+			case "on":
+				_recordingLabel.Text = _recordingPath.Length > 0
+					? $"GRAVANDO {Path.GetFileName(_recordingPath)}"
+					: "GRAVANDO";
+				_recordingLabel.Modulate = new Color(0.45f, 0.85f, 1.0f);
+				break;
+			case "full":
+				_recordingLabel.Text = "GRAVAÇÃO CHEIA";
+				_recordingLabel.Modulate = new Color(1.0f, 0.55f, 0.35f);
+				break;
+			case "error":
+				_recordingLabel.Text = "ERRO AO GRAVAR";
+				_recordingLabel.Modulate = new Color(1.0f, 0.35f, 0.35f);
+				break;
+			default:
+				_recordingLabel.Text = "SEM GRAVAÇÃO";
+				_recordingLabel.Modulate = new Color(0.62f, 0.75f, 0.86f);
+				break;
+		}
+	}
+
+	private static string FormatValue(float value, string format) =>
+		value < 0.0f ? "—" : value.ToString(format);
+
+	private static string FormatScore(float[] values, int index) =>
+		values != null && index < values.Length ? FormatValue(values[index], "0.00") : "—";
+
+	private static string FormatAngle(float[] values, int index) =>
+		values != null && index < values.Length ? FormatValue(values[index], "0") : "—";
+
+	private static bool HasLowScore(float[] values) =>
+		values != null && values.Any(value => value >= 0.0f && value < 0.5f);
+
+	private static bool HasBentElbowAbove(float[] values, float limit) =>
+		values != null && values.Any(value => value > limit);
 
 	private void BuildHud()
 	{
@@ -168,6 +263,14 @@ public partial class GestureTraining : Node3D
 		_signalLabel = MakeLabel("", bodyFont, 15, new Color(0.45f, 0.85f, 1.0f));
 		_signalLabel.Position = new Vector2(48, 306);
 		root.AddChild(_signalLabel);
+
+		_diagLabel = MakeLabel("", bodyFont, 15, new Color(0.45f, 0.85f, 1.0f));
+		_diagLabel.Position = new Vector2(48, 334);
+		root.AddChild(_diagLabel);
+
+		_recordingLabel = MakeLabel("", bodyFont, 15, new Color(0.62f, 0.75f, 0.86f));
+		_recordingLabel.Position = new Vector2(48, 362);
+		root.AddChild(_recordingLabel);
 
 		_centerLabel = MakeLabel("", titleFont, 34, new Color(1.0f, 1.0f, 1.0f), true);
 		_centerLabel.HorizontalAlignment = HorizontalAlignment.Center;
@@ -263,6 +366,10 @@ public partial class GestureTraining : Node3D
 		if (!noService)
 		{
 			GameCatalogEntry entry = GameCatalog.Find("duel");
+			string userDirectory = ProjectSettings.GlobalizePath("user://");
+			_recordingPath = LandmarkRecording.BuildPath(userDirectory, DateTime.Now);
+			Directory.CreateDirectory(Path.Combine(userDirectory, "pose"));
+
 			PoseServiceManager manager = new()
 			{
 				Name = "PoseServiceManager",
@@ -271,7 +378,8 @@ public partial class GestureTraining : Node3D
 				StartupDelaySeconds = 1.0f,
 				PoseServiceArgs =
 					$"{GameCatalog.BuildPoseArgs(entry)} --duel-slots single"
-					+ $" --control-port 5007 --session-token {sessionToken}",
+					+ $" --control-port 5007 --session-token {sessionToken}"
+					+ $" {LandmarkRecording.BuildArgument(_recordingPath)}",
 			};
 
 			AddChild(manager);
