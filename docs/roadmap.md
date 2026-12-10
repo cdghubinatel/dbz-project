@@ -9,6 +9,8 @@
 - **B. Confronto de feixes — concluída**
   - Quando os dois disparam juntos, os feixes se encontram e disputam por ~0,9 s
     antes do resultado (`DuelRules.ClashDamage`).
+  - O ponto de encontro desliza do centro na direção do vencedor, com tremor que
+    diminui até o resultado.
 - **C. Arcade/totem — concluída**
   - Modo atração: CPU × CPU no menu, com “pressione para jogar”.
   - Ranking do duelo focado em torneios: torneios, lutas e melhor carga.
@@ -17,8 +19,13 @@
 
 ## Próximos passos
 
-- Defesa com braços cruzados (reduz o dano recebido).
-- Esquiva por inclinação do corpo.
+- (a definir)
+
+## Fora de escopo (decidido)
+
+- **Defesa com braços cruzados** e **esquiva por inclinação**: a pose de defesa
+  é incompatível com carregar e disparar ao mesmo tempo, e o custo de regras,
+  protocolo e HUD não se paga. Não entram no roadmap.
 
 ## Depois
 

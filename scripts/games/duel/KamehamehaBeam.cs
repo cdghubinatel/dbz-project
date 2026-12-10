@@ -13,10 +13,36 @@ public partial class KamehamehaBeam : Node3D
 	private readonly List<Tween> _flashTweens = new();
 	private Tween _clashPulse;
 	private Tween _clashFinish;
+	private Node3D _clashHolderA;
+	private Node3D _clashHolderB;
+	private Node3D _clashOrb;
+	private Vector3 _clashFromA;
+	private Vector3 _clashFromB;
+	private float _clashOffset;
+	private float _clashDuration;
+	private float _clashElapsed;
+	private bool _clashActive;
 
 	public override void _ExitTree()
 	{
 		Clear();
+	}
+
+	public override void _Process(double delta)
+	{
+		if (!_clashActive)
+			return;
+
+		_clashElapsed += (float)delta;
+		float progress =
+			_clashDuration <= 0.0f
+				? 1.0f
+				: Mathf.Clamp(_clashElapsed / _clashDuration, 0.0f, 1.0f);
+
+		UpdateClash(progress);
+
+		if (progress >= 1.0f)
+			_clashActive = false;
 	}
 
 	public void Fire(Vector3 from, Vector3 to, float charge, Color? color = null)
@@ -47,6 +73,11 @@ public partial class KamehamehaBeam : Node3D
 	/// <summary>Remove todos os feixes vivos (usado ao iniciar um confronto).</summary>
 	public void Clear()
 	{
+		_clashActive = false;
+		_clashHolderA = null;
+		_clashHolderB = null;
+		_clashOrb = null;
+
 		_clashPulse?.Kill();
 		_clashPulse = null;
 		_clashFinish?.Kill();
@@ -74,8 +105,8 @@ public partial class KamehamehaBeam : Node3D
 	}
 
 	/// <summary>
-	/// Dois feixes se encontram no meio do caminho. O ponto de encontro fica
-	/// deslocado na direção do vencedor conforme a diferença de carga.
+	/// Dois feixes se encontram no meio do caminho. O ponto começa no centro e
+	/// desliza na direção do vencedor, tremendo até o resultado.
 	/// </summary>
 	public void StartClash(
 		Vector3 fromA,
@@ -92,24 +123,25 @@ public partial class KamehamehaBeam : Node3D
 		if (distance < 0.01f)
 			return;
 
-		Vector3 direction = axis / distance;
-		float winnerCharge = winnerIsA ? chargeA : chargeB;
-		float loserCharge = winnerIsA ? chargeB : chargeA;
-		float advantage = Mathf.Clamp(winnerCharge - loserCharge, 0.0f, 1.0f);
-		float bias = 0.35f * advantage;
-		float offset = (winnerIsA ? bias : -bias) / distance;
-		Vector3 meet = fromA + direction * distance * (0.5f + offset);
+		_clashFromA = fromA;
+		_clashFromB = fromB;
+		_clashOffset = ClashMeeting.Bias(chargeA, chargeB, winnerIsA) / distance;
+		_clashDuration = Mathf.Max(0.1f, duration);
+		_clashElapsed = 0.0f;
+		_clashActive = true;
 
-		CreateSegment(fromA, meet, chargeA, null);
-		CreateSegment(fromB, meet, chargeB, null);
+		Vector3 center = fromA + axis * 0.5f;
+		_clashHolderA = CreateSegment(fromA, center, chargeA, null);
+		_clashHolderB = CreateSegment(fromB, center, chargeB, null);
 
 		float radius = 0.30f + 0.25f * Mathf.Max(chargeA, chargeB);
 		Color tint = new(0.75f, 0.92f, 1.0f);
 
 		Node3D orb = new() { Name = "ClashOrb" };
 		AddChild(orb);
-		orb.GlobalPosition = meet;
+		orb.GlobalPosition = center;
 		_holders.Add(orb);
+		_clashOrb = orb;
 
 		MeshInstance3D sphere = new()
 		{
@@ -155,9 +187,39 @@ public partial class KamehamehaBeam : Node3D
 		_clashPulse = pulse;
 
 		Tween finish = CreateTween();
-		finish.TweenInterval(Mathf.Max(0.1f, duration));
+		finish.TweenInterval(_clashDuration);
 		finish.TweenCallback(Callable.From(Clear));
 		_clashFinish = finish;
+	}
+
+	private void UpdateClash(float progress)
+	{
+		Vector3 axis = _clashFromB - _clashFromA;
+		Vector3 meet = _clashFromA + axis * ClashMeeting.Fraction(_clashOffset, progress);
+		float shake = ClashMeeting.Shake(progress);
+
+		if (Mathf.Abs(shake) > 0.0001f)
+		{
+			Vector3 direction = axis.Normalized();
+			Vector3 side = direction.Cross(Vector3.Up);
+
+			if (side.LengthSquared() < 0.001f)
+				side = direction.Cross(Vector3.Right);
+
+			if (side.LengthSquared() > 0.001f)
+				meet += side.Normalized() * shake * 0.12f;
+
+			meet += Vector3.Up * shake * 0.05f;
+		}
+
+		if (_clashHolderA != null && GodotObject.IsInstanceValid(_clashHolderA))
+			_clashHolderA.GlobalTransform = AlignSegment(_clashFromA, meet);
+
+		if (_clashHolderB != null && GodotObject.IsInstanceValid(_clashHolderB))
+			_clashHolderB.GlobalTransform = AlignSegment(_clashFromB, meet);
+
+		if (_clashOrb != null && GodotObject.IsInstanceValid(_clashOrb))
+			_clashOrb.GlobalPosition = meet;
 	}
 
 	private Node3D CreateSegment(Vector3 from, Vector3 to, float charge, Color? color)
@@ -172,15 +234,9 @@ public partial class KamehamehaBeam : Node3D
 		float radius = 0.10f + 0.24f * power;
 		Color tint = color ?? new Color(0.40f, 0.85f, 1.0f);
 
-		Basis basis = new(new Quaternion(Vector3.Up, direction.Normalized()));
-		Transform3D alignment = new(
-			basis.Scaled(new Vector3(1.0f, length, 1.0f)),
-			from + direction * 0.5f
-		);
-
 		Node3D holder = new() { Name = "Beam" };
 		AddChild(holder);
-		holder.GlobalTransform = alignment;
+		holder.GlobalTransform = AlignSegment(from, to);
 		_holders.Add(holder);
 
 		// Halo externo, aditivo e translúcido.
@@ -257,6 +313,22 @@ public partial class KamehamehaBeam : Node3D
 		muzzle.Scale = Vector3.One * 0.2f;
 
 		return holder;
+	}
+
+	private static Transform3D AlignSegment(Vector3 from, Vector3 to)
+	{
+		Vector3 direction = to - from;
+		float length = direction.Length();
+
+		if (length < 0.0001f)
+			return new Transform3D(Basis.Identity, from);
+
+		Basis basis = new(new Quaternion(Vector3.Up, direction / length));
+
+		return new Transform3D(
+			basis.Scaled(new Vector3(1.0f, length, 1.0f)),
+			from + direction * 0.5f
+		);
 	}
 
 	private void FreeHolder(Node3D holder)

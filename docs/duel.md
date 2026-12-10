@@ -62,6 +62,8 @@ recuperação. A HUD mostra "FIZZLE!".
 - Se os dois dispararem dentro de 0,2 s, é confronto: os feixes se encontram e
   disputam por ~0,9 s; o dano `round((maior − menor) × 40)` só é aplicado no
   fim, e empate não causa dano. O tempo do round espera o confronto resolver.
+  Na tela, o ponto de encontro começa no centro e desliza na direção de quem tem
+  mais carga, com tremor que diminui até o resultado.
 - Round de 45 s; sem K.O., vence quem tiver mais HP. Empate conta para os dois.
 - Melhor de 3, encerrando em 2 vitórias. Um 2–2 vai para **morte súbita**: o
   primeiro dano vence.
@@ -187,8 +189,10 @@ resultado.
 
 ## Evoluções documentadas
 
-**Clássico:** gesto de defesa (braços cruzados) e confronto de feixes com
-animação de disputa.
+**Clássico:** confronto de feixes com animação de disputa.
 
-**Completo:** esquiva por inclinação, atordoamento, power-ups (Kaio-ken) e modo
-torneio com ranking local.
+**Completo:** atordoamento, power-ups (Kaio-ken) e modo torneio com ranking
+local.
+
+**Fora de escopo:** defesa com braços cruzados e esquiva por inclinação. A pose
+de defesa conflita com carregar e disparar ao mesmo tempo.
