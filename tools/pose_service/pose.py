@@ -14,7 +14,7 @@ from typing import Any, Sequence
 
 from .config import ServiceConfig
 from .detectors import DetectorError
-from .gesture import arms_extended, hands_together
+from .gesture import analyze, analysis_payload, normalize_keypoints
 from .tracker import Detection
 
 # Ordem COCO usada pelo rtmlib (to_openpose=False).
@@ -223,6 +223,11 @@ class PoseDetector:
                 x2 / width,
                 y2 / height,
             )
+            analysis = analyze(
+                person_keypoints,
+                person_scores,
+                self.keypoint_threshold,
+            )
 
             detections.append(
                 Detection(
@@ -238,16 +243,16 @@ class PoseDetector:
                         person_scores,
                         self.keypoint_threshold,
                     ),
-                    hands_together=hands_together(
-                        person_keypoints,
-                        person_scores,
-                        self.keypoint_threshold,
+                    hands_together=analysis.hands_together,
+                    arms_extended=analysis.arms_extended,
+                    diagnostics=analysis_payload(analysis, height),
+                    keypoints=tuple(
+                        tuple(point)
+                        for point in normalize_keypoints(
+                            person_keypoints, width, height
+                        )
                     ),
-                    arms_extended=arms_extended(
-                        person_keypoints,
-                        person_scores,
-                        self.keypoint_threshold,
-                    ),
+                    scores=tuple(float(value) for value in person_scores),
                 )
             )
 

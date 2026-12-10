@@ -259,6 +259,44 @@ def analyze(
     )
 
 
+def analysis_payload(analysis: GestureAnalysis, frame_height: float) -> dict:
+    """Resumo que vai no protocolo: tronco em fração do frame, sem keypoints."""
+    torso = (
+        -1.0
+        if analysis.torso_px is None or frame_height <= 0.0
+        else round(analysis.torso_px / frame_height, 4)
+    )
+
+    return {
+        "torso": torso,
+        "torso_source": analysis.torso_source,
+        "visible": int(analysis.visible_keypoints),
+        "wrist_conf": [round(value, 3) for value in analysis.wrist_confidence],
+        "hip_conf": [round(value, 3) for value in analysis.hip_confidence],
+        "elbow": [round(value, 1) for value in analysis.elbow_degrees],
+    }
+
+
+def normalize_keypoints(
+    keypoints: Sequence[Sequence[float]],
+    frame_width: float,
+    frame_height: float,
+) -> list[list[float]]:
+    """Converte keypoints de pixels para fração do frame, preservando (0,0)."""
+    if frame_width <= 0.0 or frame_height <= 0.0:
+        return [[float(x), float(y)] for x, y in keypoints]
+
+    normalized: list[list[float]] = []
+    for point in keypoints:
+        x, y = (float(value) for value in point[:2])
+        if x == 0.0 and y == 0.0:
+            normalized.append([0.0, 0.0])
+        else:
+            normalized.append([x / frame_width, y / frame_height])
+
+    return normalized
+
+
 def hands_together(
     keypoints: Sequence[Sequence[float]],
     scores: Sequence[float],

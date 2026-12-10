@@ -5,9 +5,11 @@ import unittest
 from pose_service.gesture import (
     GestureAnalysis,
     analyze,
+    analysis_payload,
     arms_extended,
     classify_gesture,
     hands_together,
+    normalize_keypoints,
 )
 
 THRESHOLD = 0.3
@@ -272,6 +274,27 @@ class GestureAnalysisTests(unittest.TestCase):
         self.assertEqual(analysis.hands_together, hands_together(keypoints, scores, THRESHOLD))
         self.assertEqual(analysis.arms_extended, arms_extended(keypoints, scores, THRESHOLD))
         self.assertEqual(analysis.gesture, classify_gesture(keypoints, scores, THRESHOLD))
+
+    def test_analysis_payload_normalizes_torso(self) -> None:
+        keypoints, scores = pose()
+        # O fixture está em coordenadas 0..1, então a altura do "frame" é 1.0.
+        payload = analysis_payload(analyze(keypoints, scores, THRESHOLD), frame_height=1.0)
+
+        self.assertAlmostEqual(payload["torso"], 0.25, delta=1e-6)
+        self.assertEqual(payload["torso_source"], "hips")
+        self.assertEqual(payload["visible"], 11)
+        self.assertEqual(payload["wrist_conf"], [0.9, 0.9])
+
+    def test_analysis_payload_marks_missing_scale_as_minus_one(self) -> None:
+        payload = analysis_payload(analyze([], [], THRESHOLD), frame_height=720.0)
+
+        self.assertEqual(payload["torso"], -1.0)
+        self.assertEqual(payload["torso_source"], "none")
+        self.assertEqual(payload["elbow"], [-1.0, -1.0])
+
+    def test_normalize_keypoints_uses_frame_size(self) -> None:
+        points = normalize_keypoints([(640.0, 360.0)], frame_width=1280, frame_height=720)
+        self.assertEqual(points, [[0.5, 0.5]])
 
 
 if __name__ == "__main__":

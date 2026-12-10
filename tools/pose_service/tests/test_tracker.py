@@ -110,6 +110,39 @@ class TrackerTests(unittest.TestCase):
         tracker.reset()
         self.assertEqual(tracker.snapshot().detected, 0)
 
+    def test_track_keeps_diagnostics_but_payload_omits_landmarks(self) -> None:
+        tracker = Tracker(min_hits=1)
+        diag = {"torso": 0.21, "torso_source": "hips", "visible": 11,
+                "wrist_conf": [0.9, 0.9], "hip_conf": [0.9, 0.9], "elbow": [120.0, 121.0]}
+        detection = Detection(
+            BOX,
+            confidence=0.9,
+            diagnostics=diag,
+            keypoints=((0.5, 0.4),),
+            scores=(0.9,),
+        )
+
+        person = tracker.update([detection], dt=0.1).people[0]
+
+        self.assertEqual(person.diagnostics, diag)
+        self.assertFalse(person.stale)
+        self.assertEqual(person.to_payload()["diag"], diag)
+        self.assertNotIn("keypoints", person.to_payload())
+        self.assertNotIn("scores", person.to_payload())
+
+    def test_missed_track_keeps_diagnostics_and_flags_stale(self) -> None:
+        tracker = Tracker(min_hits=1, max_age=2)
+        diag = {"torso": 0.21, "torso_source": "hips", "visible": 11,
+                "wrist_conf": [0.9, 0.9], "hip_conf": [0.9, 0.9], "elbow": [120.0, 121.0]}
+        tracker.update([Detection(BOX, hands_together=True, diagnostics=diag)], dt=0.1)
+
+        person = tracker.update([], dt=0.1).people[0]
+
+        self.assertTrue(person.stale)
+        self.assertEqual(person.diagnostics, diag)
+        self.assertFalse(person.hands_together)
+        self.assertFalse(person.arms_extended)
+
 
 
 class DuelTrackerTests(unittest.TestCase):

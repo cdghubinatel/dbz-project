@@ -31,6 +31,10 @@ class Detection:
     confidence: float = 1.0
     hands_together: bool = False
     arms_extended: bool = False
+    # Dados brutos para a gravação local; não vão no protocolo UDP.
+    diagnostics: dict | None = None
+    keypoints: tuple = ()
+    scores: tuple = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "box", normalize_box(self.box))
@@ -54,6 +58,8 @@ class TrackView:
     # Flags brutas do frame; vão no protocolo para o treino mostrar o sinal.
     hands_together: bool = False
     arms_extended: bool = False
+    diagnostics: dict | None = None
+    stale: bool = False
 
     def to_payload(self) -> dict:
         data = {
@@ -78,6 +84,8 @@ class TrackView:
 
         data["hands_together"] = bool(self.hands_together)
         data["arms_extended"] = bool(self.arms_extended)
+        if self.diagnostics is not None:
+            data["diag"] = self.diagnostics
 
         return data
 
@@ -101,6 +109,7 @@ class _Track:
     raised_off: int = 0
     hands_together: bool = False
     arms_extended: bool = False
+    diagnostics: dict | None = None
     gesture: "GestureState | None" = field(default=None)
 
     def observe(self, detection: Detection, raised_on_frames: int, raised_off_frames: int) -> None:
@@ -110,6 +119,7 @@ class _Track:
         self.misses = 0
         self.hands_together = detection.hands_together
         self.arms_extended = detection.arms_extended
+        self.diagnostics = detection.diagnostics
 
         if detection.raised:
             self.raised_on += 1
@@ -217,6 +227,7 @@ class Tracker:
                     raised_off=0 if detection.raised else 1,
                     hands_together=detection.hands_together,
                     arms_extended=detection.arms_extended,
+                    diagnostics=detection.diagnostics,
                     gesture=self._make_gesture(),
                 )
             )
@@ -254,6 +265,8 @@ class Tracker:
                 ),
                 hands_together=track.hands_together,
                 arms_extended=track.arms_extended,
+                diagnostics=track.diagnostics,
+                stale=track.misses > 0,
             )
             for track in active
         )
