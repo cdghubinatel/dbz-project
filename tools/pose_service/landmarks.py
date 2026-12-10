@@ -59,20 +59,28 @@ class LandmarkRecorder:
         if self.status != "on" or self._file is None:
             return
 
-        line = json.dumps(record, separators=(",", ":"), ensure_ascii=False) + "\n"
+        try:
+            line = json.dumps(record, separators=(",", ":"), ensure_ascii=False) + "\n"
+        except (TypeError, ValueError):
+            self.fail()
+            return
 
         try:
             self._file.write(line)
             self._file.flush()
         except OSError:
-            self.status = "error"
-            self._close_file()
+            self.fail()
             return
 
         self._written += len(line.encode("utf-8"))
         if self._written >= self.max_bytes:
             self.status = "full"
             self._close_file()
+
+    def fail(self) -> None:
+        """Marca a gravação como quebrada sem interromper o serviço."""
+        self.status = "error"
+        self._close_file()
 
     def _close_file(self) -> None:
         if self._file is None:

@@ -138,6 +138,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(frame.status, "stale")
         self.assertEqual(frame.detected, 6)
         self.assertEqual(frame.raised, 5)
+        for person in frame.people:
+            self.assertTrue(person.stale)
 
     def test_offline_zeroes_counts(self) -> None:
         self.service.process(1.1)

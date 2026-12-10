@@ -50,6 +50,7 @@ class PoseService:
         self.config_path = Path(config_path) if config_path else None
         self.recorder = LandmarkRecorder(record_landmarks) if record_landmarks else None
         self._recording_header_written = False
+        self._recording_status: str | None = None
 
         self.tracker = tracker or Tracker(
             roi=config.roi,
@@ -189,12 +190,17 @@ class PoseService:
             self.tracker.reset()
             snapshot = Snapshot(0, 0)
         elif status == "stale":
-            snapshot = self.last_snapshot
+            snapshot = Snapshot(
+                self.last_snapshot.detected,
+                self.last_snapshot.raised,
+                tuple(replace(person, stale=True) for person in self.last_snapshot.people),
+            )
         else:
             self.last_snapshot = snapshot
 
         self._log_gestures(snapshot)
-        self._record_frame(now, frame, detections, snapshot, status)
+        self._record_safely(now, frame, detections, snapshot, status)
+        self._log_recording_status()
         self.status = status
         self.seq += 1
 
@@ -216,6 +222,40 @@ class PoseService:
 
         self._log_if_needed(now)
         return protocol_frame
+
+    def _record_safely(
+        self,
+        now: float,
+        frame: Any,
+        detections: Sequence[Detection],
+        snapshot: Snapshot,
+        status: str,
+    ) -> None:
+        """A gravação é diagnóstico: nunca derruba o loop do serviço."""
+        try:
+            self._record_frame(now, frame, detections, snapshot, status)
+        except Exception as error:
+            if self.recorder is not None:
+                self.recorder.fail()
+            if not self.config.quiet:
+                print(
+                    f"[pose] gravação interrompida: {type(error).__name__}: {error}",
+                    flush=True,
+                )
+
+    def _log_recording_status(self) -> None:
+        if self.recorder is None or self.config.quiet:
+            return
+
+        current = self.recorder.status
+        if current == self._recording_status:
+            return
+
+        self._recording_status = current
+        print(
+            f"[pose] gravação {current} arquivo={self.recorder.path}",
+            flush=True,
+        )
 
     def _record_frame(
         self,

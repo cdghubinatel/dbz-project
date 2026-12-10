@@ -42,6 +42,14 @@ class LandmarkRecorderTests(unittest.TestCase):
         recorder.close()
         self.assertEqual(recorder.status, "error")
 
+    def test_unserializable_frame_does_not_raise(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "landmarks.jsonl"
+            recorder = LandmarkRecorder(path)
+            recorder.write_frame({"v": 1, "invalido": object()})
+
+            self.assertEqual(recorder.status, "error")
+
 
 if __name__ == "__main__":
     unittest.main()

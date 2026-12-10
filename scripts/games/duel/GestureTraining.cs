@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 
@@ -117,7 +118,14 @@ public partial class GestureTraining : Node3D
 		Color normal = new(0.45f, 0.85f, 1.0f);
 		Color warning = new(1.0f, 0.55f, 0.35f);
 
-		if (frame == null || !frame.Telemetry)
+		if (frame == null)
+		{
+			_diagLabel.Text = "DIAG: sem pacotes recentes";
+			_diagLabel.Modulate = normal;
+			return;
+		}
+
+		if (!frame.Telemetry)
 		{
 			_diagLabel.Text = "DIAG: sem telemetria (serviço antigo)";
 			_diagLabel.Modulate = normal;
@@ -145,8 +153,8 @@ public partial class GestureTraining : Node3D
 
 		_diagLabel.Text =
 			$"DIAG: tronco {FormatValue(diag.Torso, "0.00")} ({source})"
-			+ $"  kp {diag.Visible}/17  conf {person.Confidence:0.00}"
-			+ $"  fps {frame.Fps:0}  track {person.Id}\n"
+			+ $"  kp {diag.Visible}/17  conf {FormatValue(person.Confidence, "0.00")}"
+			+ $"  fps {FormatValue(frame.Fps, "0")}  track {person.Id}\n"
 			+ $"PUNHOS {FormatScore(diag.WristConfidence, 0)}/{FormatScore(diag.WristConfidence, 1)}"
 			+ $"  QUADRIS {FormatScore(diag.HipConfidence, 0)}/{FormatScore(diag.HipConfidence, 1)}"
 			+ $"  COTOVELOS {FormatAngle(diag.ElbowDegrees, 0)}°/{FormatAngle(diag.ElbowDegrees, 1)}°"
@@ -162,20 +170,22 @@ public partial class GestureTraining : Node3D
 
 	private void UpdateRecording(DuelPoseFrame frame)
 	{
+		string fileName = _recordingPath.Length > 0
+			? $" {Path.GetFileName(_recordingPath)}"
+			: "";
+
 		switch (frame?.Recording)
 		{
 			case "on":
-				_recordingLabel.Text = _recordingPath.Length > 0
-					? $"GRAVANDO {Path.GetFileName(_recordingPath)}"
-					: "GRAVANDO";
+				_recordingLabel.Text = $"GRAVANDO{fileName}";
 				_recordingLabel.Modulate = new Color(0.45f, 0.85f, 1.0f);
 				break;
 			case "full":
-				_recordingLabel.Text = "GRAVAÇÃO CHEIA";
+				_recordingLabel.Text = $"GRAVAÇÃO CHEIA{fileName}";
 				_recordingLabel.Modulate = new Color(1.0f, 0.55f, 0.35f);
 				break;
 			case "error":
-				_recordingLabel.Text = "ERRO AO GRAVAR";
+				_recordingLabel.Text = $"ERRO AO GRAVAR{fileName}";
 				_recordingLabel.Modulate = new Color(1.0f, 0.35f, 0.35f);
 				break;
 			default:
@@ -186,7 +196,7 @@ public partial class GestureTraining : Node3D
 	}
 
 	private static string FormatValue(float value, string format) =>
-		value < 0.0f ? "—" : value.ToString(format);
+		value < 0.0f ? "—" : value.ToString(format, CultureInfo.InvariantCulture);
 
 	private static string FormatScore(float[] values, int index) =>
 		values != null && index < values.Length ? FormatValue(values[index], "0.00") : "—";
@@ -269,7 +279,7 @@ public partial class GestureTraining : Node3D
 		root.AddChild(_diagLabel);
 
 		_recordingLabel = MakeLabel("", bodyFont, 15, new Color(0.62f, 0.75f, 0.86f));
-		_recordingLabel.Position = new Vector2(48, 362);
+		_recordingLabel.Position = new Vector2(48, 382);
 		root.AddChild(_recordingLabel);
 
 		_centerLabel = MakeLabel("", titleFont, 34, new Color(1.0f, 1.0f, 1.0f), true);
@@ -368,7 +378,6 @@ public partial class GestureTraining : Node3D
 			GameCatalogEntry entry = GameCatalog.Find("duel");
 			string userDirectory = ProjectSettings.GlobalizePath("user://");
 			_recordingPath = LandmarkRecording.BuildPath(userDirectory, DateTime.Now);
-			Directory.CreateDirectory(Path.Combine(userDirectory, "pose"));
 
 			PoseServiceManager manager = new()
 			{

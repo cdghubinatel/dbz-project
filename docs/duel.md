@@ -179,7 +179,7 @@ regressão a partir de uma gravação:
 
 ```bash
 PYTHONPATH=tools .venv/bin/python -m pose_service.landmarks_fixture \
-  --input ~/.local/share/godot/app_userdata/"DBZ Project"/pose/landmarks-*.jsonl \
+  --input ~/.local/share/godot/app_userdata/"DBZ Project"/pose/landmarks-20261210-143000.jsonl \
   --output fixture.json
 ```
 
