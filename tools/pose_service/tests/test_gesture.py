@@ -2,7 +2,13 @@ from __future__ import annotations
 
 import unittest
 
-from pose_service.gesture import classify_gesture, hands_together, arms_extended
+from pose_service.gesture import (
+    GestureAnalysis,
+    analyze,
+    arms_extended,
+    classify_gesture,
+    hands_together,
+)
 
 THRESHOLD = 0.3
 
@@ -199,6 +205,73 @@ class GestureGeometryTests(unittest.TestCase):
             right_hip=(0.51, 0.38),
         )
         self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
+
+class GestureAnalysisTests(unittest.TestCase):
+    def test_analysis_reports_hips_scale_and_raw_confidence(self) -> None:
+        keypoints, scores = pose()
+        analysis = analyze(keypoints, scores, THRESHOLD)
+
+        self.assertAlmostEqual(analysis.torso_px, 0.25, delta=0.001)
+        self.assertEqual(analysis.torso_source, "hips")
+        self.assertEqual(analysis.visible_keypoints, 11)
+        self.assertEqual(analysis.wrist_confidence, (0.9, 0.9))
+        self.assertEqual(analysis.hip_confidence, (0.9, 0.9))
+        self.assertAlmostEqual(analysis.elbow_degrees[0], 123.4, delta=1.0)
+        self.assertTrue(analysis.hands_together)
+        self.assertFalse(analysis.arms_extended)
+        self.assertEqual(analysis.gesture, "charging")
+
+    def test_analysis_uses_fallback_when_hips_are_cropped(self) -> None:
+        # Sem quadril, a escala vem de HIP_FALLBACK * altura visível; os
+        # punhos precisam ficar dentro da faixa para a carga continuar válida.
+        keypoints, scores = pose(left_wrist=(0.45, 0.49), right_wrist=(0.55, 0.49))
+        for index in (11, 12, 13, 14, 15, 16):
+            keypoints[index] = (0.0, 0.0)
+            scores[index] = 0.0
+
+        analysis = analyze(keypoints, scores, THRESHOLD)
+
+        self.assertEqual(analysis.torso_source, "fallback")
+        self.assertAlmostEqual(analysis.torso_px, 0.1015, delta=0.001)
+        self.assertTrue(analysis.hands_together)
+
+    def test_analysis_keeps_low_scores_as_raw_confidence(self) -> None:
+        # Score abaixo do limiar não é "ponto ausente": o diagnóstico precisa
+        # mostrar 0.1 para distinguir de um keypoint que o modelo não viu.
+        keypoints, scores = pose()
+        scores[9] = 0.1
+        scores[10] = 0.1
+
+        analysis = analyze(keypoints, scores, THRESHOLD)
+
+        self.assertEqual(analysis.wrist_confidence, (0.1, 0.1))
+        self.assertAlmostEqual(analysis.elbow_degrees[0], 123.4, delta=1.0)
+        self.assertFalse(analysis.hands_together)
+
+    def test_analysis_reports_missing_points_as_minus_one(self) -> None:
+        keypoints = []
+        scores = []
+
+        analysis = analyze(keypoints, scores, THRESHOLD)
+
+        self.assertIsNone(analysis.torso_px)
+        self.assertEqual(analysis.torso_source, "none")
+        self.assertEqual(analysis.visible_keypoints, 0)
+        self.assertEqual(analysis.wrist_confidence, (-1.0, -1.0))
+        self.assertEqual(analysis.hip_confidence, (-1.0, -1.0))
+        self.assertEqual(analysis.elbow_degrees, (-1.0, -1.0))
+        self.assertFalse(analysis.hands_together)
+        self.assertFalse(analysis.arms_extended)
+        self.assertEqual(analysis.gesture, "idle")
+
+    def test_wrappers_match_analysis(self) -> None:
+        keypoints, scores = pose()
+        analysis = analyze(keypoints, scores, THRESHOLD)
+
+        self.assertEqual(analysis.hands_together, hands_together(keypoints, scores, THRESHOLD))
+        self.assertEqual(analysis.arms_extended, arms_extended(keypoints, scores, THRESHOLD))
+        self.assertEqual(analysis.gesture, classify_gesture(keypoints, scores, THRESHOLD))
 
 
 if __name__ == "__main__":

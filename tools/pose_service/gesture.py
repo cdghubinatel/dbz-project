@@ -10,6 +10,7 @@ classificação é pura para poder ser testada sem modelo nem câmera.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Sequence
 
 LEFT_SHOULDER = 5
@@ -122,6 +123,140 @@ def _torso_height(shoulder_y: float, hip_y: float, person_height: float) -> floa
         torso = HIP_FALLBACK * person_height
 
     return max(torso, 1e-6)
+
+
+def _raw_point(keypoints: Sequence[Sequence[float]], index: int) -> tuple[float, float] | None:
+    """Ponto para diagnóstico: ignora o score, mas não inventa coordenada."""
+    if index >= len(keypoints):
+        return None
+
+    x, y = (float(value) for value in keypoints[index][:2])
+    if x == 0.0 and y == 0.0:
+        return None
+
+    return (x, y)
+
+
+def _raw_confidence(scores: Sequence[float], index: int) -> float:
+    return float(scores[index]) if index < len(scores) else -1.0
+
+
+def _hip_metrics(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    threshold: float,
+    shoulder_y: float,
+    person_height: float,
+) -> tuple[float, str]:
+    hips = [
+        _point(keypoints, scores, index, threshold) for index in (LEFT_HIP, RIGHT_HIP)
+    ]
+    visible = [point for point in hips if point is not None]
+
+    if visible:
+        return sum(point[1] for point in visible) / len(visible), "hips"
+
+    return shoulder_y + HIP_FALLBACK * person_height, "fallback"
+
+
+@dataclass(frozen=True)
+class GestureAnalysis:
+    hands_together: bool
+    arms_extended: bool
+    gesture: str
+    torso_px: float | None
+    torso_source: str
+    visible_keypoints: int
+    wrist_confidence: tuple[float, float]
+    hip_confidence: tuple[float, float]
+    elbow_degrees: tuple[float, float]
+
+
+def _metrics(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    threshold: float,
+) -> tuple[float | None, str, int, tuple[float, float], tuple[float, float], tuple[float, float]]:
+    visible = sum(
+        1
+        for index in range(min(len(keypoints), len(scores)))
+        if float(scores[index]) >= threshold
+        and not (
+            float(keypoints[index][0]) == 0.0 and float(keypoints[index][1]) == 0.0
+        )
+    )
+    wrist_confidence = (
+        _raw_confidence(scores, LEFT_WRIST),
+        _raw_confidence(scores, RIGHT_WRIST),
+    )
+    hip_confidence = (
+        _raw_confidence(scores, LEFT_HIP),
+        _raw_confidence(scores, RIGHT_HIP),
+    )
+
+    elbow_degrees: list[float] = []
+    for shoulder_index, elbow_index, wrist_index in ARMS:
+        shoulder = _raw_point(keypoints, shoulder_index)
+        elbow = _raw_point(keypoints, elbow_index)
+        wrist = _raw_point(keypoints, wrist_index)
+        if shoulder is None or elbow is None or wrist is None:
+            elbow_degrees.append(-1.0)
+        else:
+            elbow_degrees.append(_elbow_angle(shoulder, elbow, wrist))
+
+    person_height = _person_height(keypoints, scores, threshold)
+    left_shoulder = _point(keypoints, scores, LEFT_SHOULDER, threshold)
+    right_shoulder = _point(keypoints, scores, RIGHT_SHOULDER, threshold)
+
+    if person_height is None or left_shoulder is None or right_shoulder is None:
+        return (
+            None,
+            "none",
+            visible,
+            wrist_confidence,
+            hip_confidence,
+            (elbow_degrees[0], elbow_degrees[1]),
+        )
+
+    shoulder_y = (left_shoulder[1] + right_shoulder[1]) / 2.0
+    hip_y, hip_source = _hip_metrics(
+        keypoints, scores, threshold, shoulder_y, person_height
+    )
+    torso = _torso_height(shoulder_y, hip_y, person_height)
+    source = "hips" if hip_source == "hips" and hip_y - shoulder_y > 1e-6 else "fallback"
+
+    return (
+        torso,
+        source,
+        visible,
+        wrist_confidence,
+        hip_confidence,
+        (elbow_degrees[0], elbow_degrees[1]),
+    )
+
+
+def analyze(
+    keypoints: Sequence[Sequence[float]],
+    scores: Sequence[float],
+    threshold: float,
+) -> GestureAnalysis:
+    torso_px, torso_source, visible, wrist_conf, hip_conf, elbows = _metrics(
+        keypoints, scores, threshold
+    )
+    charging = hands_together(keypoints, scores, threshold)
+    firing = arms_extended(keypoints, scores, threshold)
+
+    return GestureAnalysis(
+        hands_together=charging,
+        arms_extended=firing,
+        gesture="firing" if firing else "charging" if charging else "idle",
+        torso_px=torso_px,
+        torso_source=torso_source,
+        visible_keypoints=visible,
+        wrist_confidence=wrist_conf,
+        hip_confidence=hip_conf,
+        elbow_degrees=elbows,
+    )
 
 
 def hands_together(
