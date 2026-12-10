@@ -346,6 +346,33 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("frames_sent", info)
         self.assertIn("uptime_seconds", info)
 
+    def test_recording_writes_header_and_frames(self) -> None:
+        path = Path(self._directory.name) / "record" / "session.jsonl"
+        service = PoseService(
+            self.config,
+            NullSource(),
+            ReplayDetector(self.config),
+            self.sender,
+            tracker=Tracker(min_hits=1, raised_on_frames=1, raised_off_frames=1),
+            record_landmarks=path,
+        )
+        service.process(0.0)
+        service.close()
+
+        lines = path.read_text(encoding="utf-8").splitlines()
+        header = json.loads(lines[0])
+        frame = json.loads(lines[1])
+        self.assertEqual(header["kind"], "header")
+        self.assertEqual(header["detector"], "replay")
+        self.assertIn("raw", frame)
+        self.assertIn("tracks", frame)
+        self.assertEqual(frame["width"], service.config.width)
+        self.assertEqual(frame["height"], service.config.height)
+        self.assertEqual(frame["raw"][0]["keypoints"], [])
+        self.assertNotIn("diag", frame["raw"][0])
+        self.assertEqual(service.last_frame.recording, "on")
+        self.assertTrue(service.last_frame.telemetry)
+
 
 class DuelServiceIntegrationTests(unittest.TestCase):
     def _service(self, replay, **config_overrides):

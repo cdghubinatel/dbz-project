@@ -78,6 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
     operation.add_argument("--duration", type=float, help="Encerra após N segundos.")
     operation.add_argument("--max-frames", type=int, help="Encerra após N pacotes enviados.")
     operation.add_argument("--dry-run", action="store_true", help="Não envia UDP; apenas processa.")
+    operation.add_argument(
+        "--record-landmarks",
+        help="Grava landmarks em JSONL no caminho informado (transiente, não salvo na config).",
+    )
 
     control = parser.add_argument_group("controle")
     control.add_argument("--control-port", type=int, help="Porta da API local do menu.")
@@ -182,7 +186,14 @@ def main(argv: list[str] | None = None) -> int:
         include_people=config.include_people,
     )
 
-    service = PoseService(config, source, detector, sender, config_path=config_path)
+    service = PoseService(
+        config,
+        source,
+        detector,
+        sender,
+        config_path=config_path,
+        record_landmarks=args.record_landmarks,
+    )
 
     control = None
     if config.control_enabled:

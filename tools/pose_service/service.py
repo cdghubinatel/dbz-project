@@ -10,10 +10,11 @@ from typing import Any, Sequence
 
 from .config import ServiceConfig
 from .detectors import Detector
+from .landmarks import LandmarkRecorder
 from .protocol import FrameSender, ProtocolFrame, make_frame
 from .roi_calibration import CalibrationUnavailable, calibrate_roi
 from .sources import CameraSource, FrameSource, SourceError
-from .tracker import Snapshot, Tracker
+from .tracker import Detection, Snapshot, Tracker
 
 try:  # pragma: no cover - opcional
     import cv2  # type: ignore
@@ -40,12 +41,15 @@ class PoseService:
         sender: FrameSender,
         tracker: Tracker | None = None,
         config_path: str | Path | None = None,
+        record_landmarks: str | Path | None = None,
     ) -> None:
         self.config = config
         self.source = source
         self.detector = detector
         self.sender = sender
         self.config_path = Path(config_path) if config_path else None
+        self.recorder = LandmarkRecorder(record_landmarks) if record_landmarks else None
+        self._recording_header_written = False
 
         self.tracker = tracker or Tracker(
             roi=config.roi,
@@ -136,6 +140,7 @@ class PoseService:
             "frames_sent": self.frames_sent,
             "uptime_seconds": uptime,
             "config_path": str(self.config_path) if self.config_path else None,
+            "recording": self.recorder.status if self.recorder else "off",
         }
 
     def process(self, now: float | None = None) -> ProtocolFrame:
@@ -149,6 +154,7 @@ class PoseService:
         calibrate = self._take_calibration_request()
 
         frame = None
+        detections: Sequence[Detection] = ()
         snapshot = Snapshot(0, 0)
         status = "ok"
         detector_status = "ok"
@@ -188,6 +194,7 @@ class PoseService:
             self.last_snapshot = snapshot
 
         self._log_gestures(snapshot)
+        self._record_frame(now, frame, detections, snapshot, status)
         self.status = status
         self.seq += 1
 
@@ -197,6 +204,8 @@ class PoseService:
             snapshot,
             self._fps,
             session=self.config.session_token,
+            telemetry=True,
+            recording=self.recorder.status if self.recorder else "off",
         )
         self.sender.send(protocol_frame)
         self.frames_sent += 1
@@ -207,6 +216,81 @@ class PoseService:
 
         self._log_if_needed(now)
         return protocol_frame
+
+    def _record_frame(
+        self,
+        now: float,
+        frame: Any,
+        detections: Sequence[Detection],
+        snapshot: Snapshot,
+        status: str,
+    ) -> None:
+        if self.recorder is None:
+            return
+
+        if not self._recording_header_written:
+            if self.recorder.status == "on":
+                self.recorder.write_header(
+                    self.config.keypoint_threshold,
+                    self.config.min_visible_keypoints,
+                    self.config.detector,
+                )
+            self._recording_header_written = True
+
+        if frame is not None:
+            height, width = frame.shape[:2]
+        else:
+            width = self.config.width
+            height = self.config.height
+
+        raw = []
+        for detection in detections:
+            item = {
+                "box": [round(value, 4) for value in detection.box],
+                "conf": round(detection.confidence, 3),
+                "keypoints": [list(point) for point in detection.keypoints],
+                "scores": [float(score) for score in detection.scores],
+                "hands_together": bool(detection.hands_together),
+                "arms_extended": bool(detection.arms_extended),
+            }
+            if detection.diagnostics is not None:
+                item["diag"] = detection.diagnostics
+            raw.append(item)
+
+        tracks = []
+        for person in snapshot.people:
+            item = {
+                "id": person.id,
+                "slot": person.slot,
+                "box": [round(value, 4) for value in person.box],
+                "conf": round(person.confidence, 3),
+                "hands_together": bool(person.hands_together),
+                "arms_extended": bool(person.arms_extended),
+                "stale": bool(person.stale),
+                "gesture": person.gesture,
+                "charge": (
+                    round(person.charge, 3) if person.charge is not None else None
+                ),
+            }
+            if person.diagnostics is not None:
+                item["diag"] = person.diagnostics
+            tracks.append(item)
+
+        elapsed = round(now - self._started_at, 3) if self._started_at is not None else 0.0
+        self.recorder.write_frame(
+            {
+                "v": 1,
+                "t": elapsed,
+                "fps": round(self._fps, 2),
+                "status": status,
+                "telemetry": True,
+                "recording": self.recorder.status,
+                "width": int(width),
+                "height": int(height),
+                "raw": raw,
+                "tracks": tracks,
+            }
+        )
 
     def request_preview(self) -> None:
         """Mantém o JPEG de preview atualizado pelos próximos segundos."""
@@ -295,6 +379,8 @@ class PoseService:
         self.source.close()
         self.detector.close()
         self.sender.close()
+        if self.recorder is not None:
+            self.recorder.close()
 
         if self.config.preview and cv2 is not None:
             try:

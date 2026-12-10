@@ -80,6 +80,25 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(payload["raised"], 3)
 
 
+    def test_telemetry_and_recording_are_optional(self) -> None:
+        frame = ProtocolFrame(
+            seq=1,
+            status="ok",
+            detected=0,
+            raised=0,
+            fps=10,
+            telemetry=True,
+            recording="on",
+        )
+        payload = frame.payload()
+        self.assertTrue(payload["telemetry"])
+        self.assertEqual(payload["recording"], "on")
+
+        default = ProtocolFrame(seq=1, status="ok", detected=0, raised=0, fps=10).payload()
+        self.assertNotIn("telemetry", default)
+        self.assertNotIn("recording", default)
+
+
 class ProtocolV2Tests(unittest.TestCase):
     def test_version_is_two_and_duel_fields_are_optional(self) -> None:
         frame = ProtocolFrame(
