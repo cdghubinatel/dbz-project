@@ -65,6 +65,12 @@ class LandmarkRecorder:
             self.fail()
             return
 
+        encoded = line.encode("utf-8")
+        if self._written + len(encoded) > self.max_bytes:
+            self.status = "full"
+            self._close_file()
+            return
+
         try:
             self._file.write(line)
             self._file.flush()
@@ -72,7 +78,7 @@ class LandmarkRecorder:
             self.fail()
             return
 
-        self._written += len(line.encode("utf-8"))
+        self._written += len(encoded)
         if self._written >= self.max_bytes:
             self.status = "full"
             self._close_file()

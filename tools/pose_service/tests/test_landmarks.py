@@ -28,7 +28,8 @@ class LandmarkRecorderTests(unittest.TestCase):
     def test_stops_when_max_bytes_is_reached(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "landmarks.jsonl"
-            recorder = LandmarkRecorder(path, max_bytes=1)
+            # Uma linha cabe; a segunda faria o arquivo passar do limite.
+            recorder = LandmarkRecorder(path, max_bytes=20)
             recorder.write_frame({"v": 1, "t": 1.0})
             recorder.write_frame({"v": 1, "t": 2.0})
             recorder.close()

@@ -189,7 +189,9 @@ public partial class GestureTraining : Node3D
 				_recordingLabel.Modulate = new Color(1.0f, 0.35f, 0.35f);
 				break;
 			default:
-				_recordingLabel.Text = "SEM GRAVAÇÃO";
+				_recordingLabel.Text = frame == null
+					? "SEM PACOTES RECENTES"
+					: "SEM GRAVAÇÃO";
 				_recordingLabel.Modulate = new Color(0.62f, 0.75f, 0.86f);
 				break;
 		}
