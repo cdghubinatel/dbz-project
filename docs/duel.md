@@ -40,6 +40,11 @@ recuperação. A HUD mostra "FIZZLE!".
 
 - Orbe de carga cresce no ponto de disparo; o Goku entra na animação de carga e o
   Kid Buu assume uma pose procedural de braços recolhidos.
+- O Goku acompanha o estado do gesto: ao carregar, para a animação com as mãos
+  no quadril; ao disparar, retoma a animação até os braços acima da cabeça,
+  segura por um instante e desce até a pose parada. A rotação do corpo é
+  calculada a partir da orientação global, então ele continua de frente para o
+  Buu (e para a câmera) durante o arremesso.
 - **Carga máxima:** acima de 98% a barra e o orbe pulsam e a assistência vira
   “CARGA MÁXIMA — DISPARE!”.
 - **Impacto:** hit-stop curto, tremor de câmera decaindo e número de dano subindo

@@ -29,6 +29,11 @@ public partial class Duelist : Node3D
 	private double _firePoseUntil;
 	private float _targetHeight = 3.2f;
 
+	// No duelo a carga mostra as mãos no quadril (juntando energia); os
+	// braços só sobem no arremesso. A cena do Genki Dama mantém o padrão
+	// de 1,4 s, em que a animação já está com os braços erguidos.
+	private const double DuelChargingPoseTime = 0.6;
+
 	/// <summary>
 	/// Calcula a caixa dos meshes do modelo e encosta os pés no chão do nó,
 	/// independentemente da escala/origem do FBX.
@@ -167,6 +172,15 @@ public partial class Duelist : Node3D
 		Model = model;
 		_goku = FindChildOfType<GokuController>(model);
 		_buu = FindChildOfType<KidBuuController>(model);
+
+		if (_goku != null)
+		{
+			_goku.ChargingPoseTime = DuelChargingPoseTime;
+			// A carga do duelo dura ~2 s; em velocidade 1 a pose de mãos no
+			// quadril aparece em 0,6 s, acompanhando o gesto do jogador.
+			_goku.ChargingPlaybackSpeed = 1.0f;
+		}
+
 		Hp = MaxHp;
 
 		BeamOrigin = new Node3D
@@ -204,7 +218,7 @@ public partial class Duelist : Node3D
 		if (!_charging && Charge > 0.05f)
 		{
 			_charging = true;
-			_goku?.StartCharging();
+			_goku?.StartCharging(DuelChargingPoseTime);
 		}
 		else if (_charging && Charge <= 0.02f)
 		{
@@ -249,7 +263,7 @@ public partial class Duelist : Node3D
 		}
 
 		if (_goku != null)
-			_goku.PlayThrow(target);
+			_goku.PlayDuelAttack();
 		else
 		{
 			_buu?.SetDuelPose(0.0f, true);

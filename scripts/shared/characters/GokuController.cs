@@ -47,6 +47,22 @@ public partial class GokuController : Node3D
 	[Export]
 	public float TalkSwayDegrees = 0.8f;
 
+	[ExportGroup("Duel Attack")]
+	[Export]
+	public double DuelAttackPoseTime = 1.5;
+
+	[Export]
+	public double DuelIdlePoseTime = 7.0;
+
+	[Export]
+	public float DuelAttackSpeed = 3.0f;
+
+	[Export]
+	public float DuelAttackHold = 0.45f;
+
+	[Export]
+	public float DuelReturnSpeed = 6.0f;
+
 	[ExportGroup("Throw")]
 	[Export]
 	public float ThrowDuration = 1.5f;
@@ -113,7 +129,13 @@ public partial class GokuController : Node3D
 	private bool _throwing;
 	private float _throwTime;
 	private float _throwStartYaw;
+	private float _throwStartGlobalYaw;
 	private float _throwTargetYaw;
+
+	private bool _duelAttacking;
+	private bool _duelHolding;
+	private bool _duelReturning;
+	private double _duelHoldUntil;
 
 	public override void _Ready()
 	{
@@ -147,18 +169,14 @@ public partial class GokuController : Node3D
 
 	public override void _Process(double delta)
 	{
-		if (_isCharging && AnimationPlayer != null)
-		{
-			if (AnimationPlayer.CurrentAnimationPosition >= ChargingPoseTime)
-			{
-				StopAtChargingPose();
-			}
-		}
+		UpdateAnimationState();
 
 		if (Skeleton == null)
 			return;
 
-		if (!_isCharging)
+		bool duelAttacking = _duelAttacking || _duelHolding || _duelReturning;
+
+		if (!_isCharging && !duelAttacking)
 		{
 			if (_pendingBasePose)
 			{
@@ -180,10 +198,85 @@ public partial class GokuController : Node3D
 		UpdateMouth();
 	}
 
-	public void StartCharging()
+	/// <summary>
+	/// No duelo a animação é a mesma da cena do Genki Dama: as mãos sobem
+	/// até acima da cabeça no disparo e depois descem sozinhas.
+	/// </summary>
+	private void UpdateAnimationState()
 	{
 		if (AnimationPlayer == null)
 			return;
+
+		if (_duelAttacking)
+		{
+			if (AnimationPlayer.CurrentAnimationPosition >= DuelAttackPoseTime)
+			{
+				AnimationPlayer.Pause();
+				AnimationPlayer.Seek(DuelAttackPoseTime, true);
+				AnimationPlayer.SpeedScale = 1.0f;
+
+				_duelAttacking = false;
+				_duelHolding = true;
+				_duelHoldUntil = Time.GetTicksMsec() / 1000.0 + DuelAttackHold;
+			}
+
+			return;
+		}
+
+		if (_duelHolding)
+		{
+			if (Time.GetTicksMsec() / 1000.0 >= _duelHoldUntil)
+			{
+				_duelHolding = false;
+				_duelReturning = true;
+
+				AnimationPlayer.Play(ChargingAnimationName);
+				AnimationPlayer.Seek(DuelAttackPoseTime, true);
+				AnimationPlayer.SpeedScale = DuelReturnSpeed;
+			}
+
+			return;
+		}
+
+		if (_duelReturning)
+		{
+			if (AnimationPlayer.CurrentAnimationPosition >= DuelIdlePoseTime)
+			{
+				AnimationPlayer.Pause();
+				AnimationPlayer.Seek(0.0, true);
+				AnimationPlayer.SpeedScale = 1.0f;
+
+				_duelReturning = false;
+				_pendingBasePose = true;
+				_breathTime = 0.0f;
+			}
+
+			return;
+		}
+
+		if (_isCharging && AnimationPlayer.CurrentAnimationPosition >= ChargingPoseTime)
+			StopAtChargingPose();
+	}
+
+	private void CancelDuelAttack()
+	{
+		_duelAttacking = false;
+		_duelHolding = false;
+		_duelReturning = false;
+	}
+
+	/// <summary>
+	/// Inicia a carga. <paramref name="holdTime"/> permite parar a animação
+	/// em outro instante: o duelo usa a pose de "juntar energia" (mãos no
+	/// quadril), enquanto a cena do Genki Dama espera os braços subirem.
+	/// </summary>
+	public void StartCharging(double holdTime = -1.0)
+	{
+		if (AnimationPlayer == null)
+			return;
+
+		if (holdTime >= 0.0)
+			ChargingPoseTime = holdTime;
 
 		if (!AnimationPlayer.HasAnimation(ChargingAnimationName))
 		{
@@ -193,6 +286,10 @@ public partial class GokuController : Node3D
 			return;
 		}
 
+		// Uma nova carga interrompe o arremesso: as mãos voltam para a
+		// pose de carregamento em vez de continuarem subindo.
+		_throwing = false;
+		CancelDuelAttack();
 		_poseHeld = false;
 		_pendingBasePose = false;
 		_breathTime = 0.0f;
@@ -219,6 +316,33 @@ public partial class GokuController : Node3D
 		_pendingBasePose = true;
 
 		GD.Print("Goku: pose de carregamento atingida.");
+	}
+
+	/// <summary>
+	/// Disparo do duelo: retoma a animação da carga e leva as mãos para
+	/// cima da cabeça, segura por um instante e desce até a pose parada.
+	/// </summary>
+	public void PlayDuelAttack()
+	{
+		if (AnimationPlayer == null)
+			return;
+
+		if (!AnimationPlayer.HasAnimation(ChargingAnimationName))
+			return;
+
+		_throwing = false;
+		_isCharging = false;
+		_duelAttacking = true;
+		_duelHolding = false;
+		_duelReturning = false;
+		_poseHeld = false;
+		_pendingBasePose = false;
+
+		AnimationPlayer.Play(ChargingAnimationName);
+		AnimationPlayer.Seek(ChargingPoseTime, true);
+		AnimationPlayer.SpeedScale = Mathf.Max(DuelAttackSpeed, 0.05f);
+
+		GD.Print("Goku: ataque do duelo iniciado.");
 	}
 
 	// --- Fala -------------------------------------------------------
@@ -383,9 +507,16 @@ public partial class GokuController : Node3D
 		if (Skeleton == null || _armBones == null)
 			return;
 
+		CancelDuelAttack();
+
 		_throwing = true;
 		_throwTime = 0.0f;
 		_throwStartYaw = Rotation.Y;
+		// A direção do alvo é global, então o desvio precisa ser medido a
+		// partir da orientação global. No duelo o pai já gira o Goku para
+		// encarar o Buu; sem isso o arremesso somava essa rotação de novo e
+		// deixava o personagem de costas para a câmera.
+		_throwStartGlobalYaw = GlobalRotation.Y;
 
 		Vector3 direction = targetWorldPosition - GlobalPosition;
 		direction.Y = 0.0f;
@@ -394,7 +525,7 @@ public partial class GokuController : Node3D
 		{
 			float fullYaw = Mathf.Atan2(direction.X, direction.Z);
 			float deltaYaw = Mathf.Wrap(
-				fullYaw - _throwStartYaw,
+				fullYaw - _throwStartGlobalYaw,
 				-Mathf.Pi,
 				Mathf.Pi
 			);
@@ -413,6 +544,11 @@ public partial class GokuController : Node3D
 			_chargeArmPoses[i] = Skeleton.GetBonePose(_armBones[i]);
 
 		_throwArmPoses = BuildThrowArmPoses();
+
+		// A pose do arremesso é procedural; parar a animação evita que ela
+		// continue mexendo nos braços por baixo.
+		_isCharging = false;
+		AnimationPlayer?.Stop();
 
 		GD.Print("Goku: arremesso iniciado.");
 	}
