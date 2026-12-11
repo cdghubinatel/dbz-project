@@ -74,6 +74,22 @@ jobs:
           "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "build/win64/${EXPORT_NAME}.exe"
           "$GODOT_BIN" --headless --path . --export-release "macOS" "build/macos_arm64/${EXPORT_NAME}.app"
 
+      - name: Bundle pose service
+        run: |
+          for dir in build/linux_x86_64 build/win64 build/macos_arm64; do
+            mkdir -p "$dir/tools" "$dir/config"
+            cp -r tools/pose_service "$dir/tools/"
+            rm -rf "$dir/tools/pose_service/__pycache__" "$dir/tools/pose_service/tests"
+            cp tools/run_pose_service.py tools/setup_pose_env.py tools/calibrate_roi.py "$dir/tools/"
+            cp requirements.txt "$dir/"
+            cp -r config/pose "$dir/config/"
+          done
+          cp packaging/pose_service.sh build/linux_x86_64/pose_service.sh
+          cp packaging/pose_service.sh build/macos_arm64/pose_service.sh
+          cp packaging/pose_service.bat build/win64/pose_service.bat
+          chmod +x build/linux_x86_64/pose_service.sh build/macos_arm64/pose_service.sh
+          du -sh build/*
+
       - name: Package artifacts
         run: |
           cd build/linux_x86_64

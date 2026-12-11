@@ -57,6 +57,11 @@ public partial class PoseServiceManager : Node
 			return;
 		}
 
+		// Prefer the bundled launcher: it creates .venv and installs the Python
+		// dependencies on first run, then starts the service.
+		if (TryStartViaLauncher())
+			return;
+
 		// Resolve o executável Python: usa .venv/bin/python se existir, senão o configurado ou python3
 		string pythonExe = ResolvePythonExecutable();
 		
@@ -67,19 +72,81 @@ public partial class PoseServiceManager : Node
 			return;
 		}
 
+		var startInfo = new ProcessStartInfo
+		{
+			FileName = pythonExe,
+			Arguments = $"{scriptPath} {PoseServiceArgs}".Trim(),
+			WorkingDirectory = _projectRoot,
+			UseShellExecute = false,
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+
+		StartManagedProcess(startInfo);
+	}
+
+	private bool TryStartViaLauncher()
+	{
+		string launcher = ResolveLauncherPath();
+		if (string.IsNullOrEmpty(launcher))
+			return false;
+
+		var startInfo = new ProcessStartInfo
+		{
+			WorkingDirectory = _projectRoot,
+			UseShellExecute = false,
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+
+		if (OperatingSystem.IsWindows())
+		{
+			startInfo.FileName = "cmd.exe";
+			startInfo.Arguments = $"/c \"\"{launcher}\" {PoseServiceArgs}\"";
+		}
+		else
+		{
+			EnsureExecutable(launcher);
+			startInfo.FileName = launcher;
+			startInfo.Arguments = PoseServiceArgs;
+		}
+
+		GD.Print($"PoseServiceManager: usando launcher {launcher}.");
+		return StartManagedProcess(startInfo);
+	}
+
+	private string ResolveLauncherPath()
+	{
+		string name = OperatingSystem.IsWindows() ? "pose_service.bat" : "pose_service.sh";
+		string path = Path.Combine(_projectRoot, name);
+		return File.Exists(path) ? path : string.Empty;
+	}
+
+	private static void EnsureExecutable(string path)
+	{
+		if (OperatingSystem.IsWindows())
+			return;
+
 		try
 		{
-			var startInfo = new ProcessStartInfo
-			{
-				FileName = pythonExe,
-				Arguments = $"{scriptPath} {PoseServiceArgs}".Trim(),
-				WorkingDirectory = _projectRoot,
-				UseShellExecute = false,
-				CreateNoWindow = true,
-				RedirectStandardOutput = true,
-				RedirectStandardError = true,
-			};
+			UnixFileMode mode = File.GetUnixFileMode(path);
+			File.SetUnixFileMode(
+				path,
+				mode | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute
+			);
+		}
+		catch
+		{
+			// Sem permissão para ajustar o modo; o processo pode falhar ao iniciar.
+		}
+	}
 
+	private bool StartManagedProcess(ProcessStartInfo startInfo)
+	{
+		try
+		{
 			string nvidiaLibs = BuildNvidiaLibraryPath(_projectRoot);
 
 			if (!string.IsNullOrEmpty(nvidiaLibs))
@@ -108,15 +175,16 @@ public partial class PoseServiceManager : Node
 				_poseProcess.BeginErrorReadLine();
 				_started = true;
 				GD.Print($"PoseServiceManager: serviço de pose iniciado (PID {_poseProcess.Id}).");
+				return true;
 			}
-			else
-			{
-				GD.PrintErr("PoseServiceManager: falha ao iniciar o processo.");
-			}
+
+			GD.PrintErr("PoseServiceManager: falha ao iniciar o processo.");
+			return false;
 		}
 		catch (Exception ex)
 		{
 			GD.PrintErr($"PoseServiceManager: erro ao iniciar serviço: {ex.Message}");
+			return false;
 		}
 	}
 
@@ -257,10 +325,19 @@ public partial class PoseServiceManager : Node
 		if (File.Exists(venvPython))
 			return venvPython;
 
+		// Windows: .venv\Scripts\python.exe
+		string venvPythonWindows = Path.Combine(_projectRoot, ".venv", "Scripts", "python.exe");
+		if (File.Exists(venvPythonWindows))
+			return venvPythonWindows;
+
 		// Procura venv/bin/python (alternativa)
 		string venvPythonAlt = Path.Combine(_projectRoot, "venv", "bin", "python");
 		if (File.Exists(venvPythonAlt))
 			return venvPythonAlt;
+
+		string venvPythonAltWindows = Path.Combine(_projectRoot, "venv", "Scripts", "python.exe");
+		if (File.Exists(venvPythonAltWindows))
+			return venvPythonAltWindows;
 
 		// Fallback: python3 do sistema
 		return "python3";

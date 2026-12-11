@@ -23,6 +23,8 @@ Os builds nativos ficam em [Releases](https://github.com/cdghubinatel/dbz-projec
 
 No Linux, extraia o `.tar.gz` e execute `./GenkiDama` de dentro da pasta extraída. Mantenha o executável e a pasta `data_DBZ Project_linuxbsd_x86_64/` juntos.
 
+A câmera usa o serviço de pose incluído no pacote. Na primeira execução ele cria o `.venv` e instala as dependências (requer Python 3 e internet); as execuções seguintes reutilizam o ambiente. Não inicie um segundo serviço manualmente — o jogo sobe o dele nas portas corretas.
+
 ## Jogos
 
 | Jogo | Descrição |
