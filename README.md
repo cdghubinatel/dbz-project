@@ -17,6 +17,12 @@ dotnet build "DBZ Project.sln"
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" --path .
 ```
 
+## Builds publicados
+
+Os builds nativos ficam em [Releases](https://github.com/cdghubinatel/dbz-project/releases) e a página de download é <https://cdghubinatel.github.io/dbz-project/>.
+
+No Linux, extraia o `.tar.gz` e execute `./GenkiDama` de dentro da pasta extraída. Mantenha o executável e a pasta `data_DBZ Project_linuxbsd_x86_64/` juntos.
+
 ## Jogos
 
 | Jogo | Descrição |

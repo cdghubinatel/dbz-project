@@ -34,7 +34,7 @@ public partial class GameSelect : Control
 		foreach (string problem in GameCatalog.Validate())
 			GD.PushError($"GameSelect: {problem}");
 
-		_games = GameSelectModel.Build(GameCatalog.All, FileAccess.FileExists);
+		_games = GameSelectModel.Build(GameCatalog.All, path => ResourceLoader.Exists(path));
 		_initial = GameCatalog.ResolveLast(GameSettings.LastGameId);
 
 		if (_initial != null)

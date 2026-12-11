@@ -79,7 +79,7 @@ public static class GameCatalog
     }
 
     public static IReadOnlyList<string> Validate() =>
-        Validate(All, FileAccess.FileExists);
+        Validate(All, path => ResourceLoader.Exists(path));
 
     public static IReadOnlyList<string> Validate(
         IEnumerable<GameCatalogEntry> entries,
