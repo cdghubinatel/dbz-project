@@ -26,11 +26,23 @@ dotnet build "DBZ Project.sln"
 
 ## Seletor de jogos
 
-A cena inicial é `scenes/shell/GameSelect.tscn`. Ela lê o `GameCatalog`
-(`scripts/shared/game/GameCatalog.cs`), monta um card por jogo habilitado e abre
-a cena de entrada escolhida. O último jogo fica salvo em `user://settings.cfg`.
+A cena inicial é `scenes/shell/GameSelect.tscn`, apresentada como um **terminal
+de missões**. Ela lê o `GameCatalog` (`scripts/shared/game/GameCatalog.cs`) e
+monta a lista de jogos habilitados; o último jogo fica salvo em
+`user://settings.cfg`.
 
-Novos jogos entram em três passos:
+- O topo traz a identificação da biblioteca e a contagem de jogos disponíveis.
+- A lista de cards tem rolagem e o foco do teclado mantém o card visível.
+- O dossiê lateral acompanha o foco: nome, descrição completa, emblema, acento
+  e chips de características do jogo.
+- Emblemas e painéis são desenhados em código, sem imagens novas; as sete
+  Esferas do Dragão ficam acesas no rodapé.
+- `↑`/`↓` percorrem a lista, `Enter` abre a missão e `Q` sai. Passar o mouse
+  sobre um card também move o foco.
+
+Jogos novos aparecem automaticamente com um dossiê genérico; para ganhar
+emblema, acento e chips próprios, basta uma entrada no mapa de
+`GameSelectPreview`. Para adicionar um jogo:
 
 1. uma entrada em `GameCatalog.All` com `Id`, `Title`, `Description`,
    `ScenePath`, `Enabled` e `PoseConfigPath`;
@@ -62,6 +74,25 @@ O jogo abre no **menu do Genki Dama** (`scenes/games/genki-dama/MainMenu.tscn`),
 | `Esc` | Fecha a janela aberta ou volta ao menu |
 | `Q` | Sai do jogo |
 | Mouse | Passar o cursor foca o botão; clique confirma |
+
+## Menu do Duelo
+
+O **Duelo Kamehameha** abre em `scenes/games/duel/DuelMenu.tscn`, um **briefing
+de combate** com o mesmo vocabulário visual do seletor:
+
+- Faixa de energia do Kamehameha ao fundo, sem a orbe do Genki Dama.
+- Lista de modos com emblema e acento próprios: **Humano × CPU**, **2
+  Jogadores**, **Treino de Gesto**, **Torneio Local** e **Voltar aos Jogos**.
+- Ficha **Goku × Kid Buu** à direita, atualizada pelo foco, com descrição e
+  tags do modo.
+- Recordes do duelo na ficha: torneios concluídos, lutas de torneio e melhor
+  carga, com `—` quando ainda não há registro.
+- Topo com a melhor carga e rodapé com atalhos e as sete Esferas.
+
+`↑`/`↓` percorrem os modos, `Enter` confirma, `Esc` volta ao seletor e o mouse
+foca os cards. Após **20 s** sem interação, o menu inicia automaticamente a
+atração do Duelo. Só **Humano × CPU** e **2 Jogadores** gravam `DuelMode`; as
+demais opções apenas abrem suas cenas.
 
 ## Controles
 
@@ -481,11 +512,17 @@ A suíte roda sem o Godot e cobre as regras puras: gate de participação e acú
 
 O script `tests/smoke_test.sh` compila o projeto, roda a cena de replay em headless e verifica se o gate foi liberado, se a sequência chegou ao fim e se a tela de resultado apareceu.
 
-Para validar o seletor de jogos (catálogo e cena inicial) sem abrir janela:
+Para validar o seletor de jogos (terminal de missões) sem abrir janela:
 
 ```bash
 GODOT_BIN="/caminho/para/Godot_v4.7.2-stable_mono_linux.x86_64" \
   ./tests/shell_smoke_test.sh
+```
+
+Para validar o menu do Duelo (ficha e modos) sem abrir janela:
+
+```bash
+  ./tests/duel_menu_smoke_test.sh
 ```
 
 Para validar o duelo em autoplay (CPU contra CPU, sem câmera):
