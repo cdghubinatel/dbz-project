@@ -78,7 +78,7 @@ public partial class GestureTraining : Node3D
 	private void UpdateHud(DuelPoseFrame frame, DuelPerson person)
 	{
 		_stepCharge.Text = $"1. MÃOS NO QUADRIL, BRAÇOS DOBRADOS   [{(_state.ChargeSeen ? "✓" : "—")}]";
-		_stepFire.Text = $"2. ESTIQUE OS BRAÇOS       [{(_state.FireSeen ? "✓" : "—")}]";
+		_stepFire.Text = $"2. ESTIQUE OS BRAÇOS PARA CIMA OU À FRENTE   [{(_state.FireSeen ? "✓" : "—")}]";
 		_chargeLabel.Text = $"Carga: {_state.Charge * 100.0f:0}%";
 		_chargeBar.Value = _state.Charge * 100.0f;
 		_signalLabel.Text =

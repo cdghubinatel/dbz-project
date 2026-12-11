@@ -41,6 +41,10 @@ FIRE_CHEST_DROP = 0.60
 FIRE_ELBOW_DEGREES = 132.0
 FIRE_HANDS_HIGH = 0.14
 FIRE_HANDS_HIGH_SPREAD = 0.56
+# Kamehameha com as mãos juntas acima da cabeça: na projeção 2D um dos
+# cotovelos pode aparecer dobrado mesmo com o braço esticado. Exigir só um
+# cotovelo reto separa esse disparo de uma pose com os dois braços dobrados.
+FIRE_CLASPED_SPREAD = 0.55
 HIP_FALLBACK = 0.35
 
 
@@ -384,6 +388,25 @@ def arms_extended(
         >= FIRE_HANDS_HIGH_SPREAD * torso
     ):
         return True
+
+    # Kamehameha com as mãos juntas acima da cabeça: um cotovelo pode aparecer
+    # dobrado na projeção 2D. Um braço comprovadamente esticado basta, mas os
+    # dois dobrados continuam rejeitados.
+    if (
+        hands_high
+        and _distance(left_wrist, right_wrist) <= FIRE_CLASPED_SPREAD * torso
+    ):
+        clasped_angles = []
+        for shoulder_index, elbow_index, wrist_index in ARMS:
+            shoulder = _point(keypoints, scores, shoulder_index, threshold)
+            elbow = _point(keypoints, scores, elbow_index, threshold)
+            wrist = _point(keypoints, scores, wrist_index, threshold)
+            if shoulder is None or elbow is None or wrist is None:
+                return False
+            clasped_angles.append(_elbow_angle(shoulder, elbow, wrist))
+
+        if max(clasped_angles) >= FIRE_ELBOW_DEGREES:
+            return True
 
     # Braços estendidos à frente/para os lados: os punhos ficam na altura do
     # peito. Não comparamos a distância ombro→punho com a altura do corpo,

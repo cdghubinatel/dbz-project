@@ -24,7 +24,9 @@ O modo fica salvo em `user://settings.cfg` (`[games] duel_mode`).
 - **Disparo:** braços estendidos à frente (mesmo apontando para a câmera) ou
   abertos para os lados, na altura do peito, com os cotovelos retos. As mãos
   podem estar juntas ou separadas. Também vale levantar as duas mãos acima dos
-  ombros e afastá-las.
+  ombros e afastá-las. Se as mãos estiverem acima da cabeça e **juntas**, basta
+  um dos cotovelos aparecer reto na câmera — o outro pode parecer dobrado por
+  oclusão.
 
 A carga sobe enquanto você mantém a pose (2 s para 100%) e decai ao soltar. O
 serviço publica `slot`, `gesture`, `charge`, `fire_seq` e `fire_charge`; o Godot

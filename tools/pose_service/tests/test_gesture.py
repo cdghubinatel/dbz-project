@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import unittest
+from pathlib import Path
 
 from pose_service.gesture import (
     GestureAnalysis,
@@ -207,6 +209,31 @@ class GestureGeometryTests(unittest.TestCase):
             right_hip=(0.51, 0.38),
         )
         self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
+
+class OverheadFireFixtureTests(unittest.TestCase):
+    """Frames reais do treino: mãos acima da cabeça e juntas."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        path = Path(__file__).parent / "fixtures" / "overhead_fire.json"
+        cls.frames = json.loads(path.read_text(encoding="utf-8"))["frames"]
+
+    def test_bent_elbow_on_one_side_still_fires(self) -> None:
+        frame = self.frames[0]
+        keypoints = frame["keypoints"]
+        scores = frame["scores"]
+
+        self.assertTrue(arms_extended(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "firing")
+
+    def test_both_elbows_bent_do_not_fire(self) -> None:
+        frame = self.frames[1]
+        keypoints = frame["keypoints"]
+        scores = frame["scores"]
+
+        self.assertFalse(arms_extended(keypoints, scores, THRESHOLD))
+        self.assertEqual(classify_gesture(keypoints, scores, THRESHOLD), "idle")
 
 
 class GestureAnalysisTests(unittest.TestCase):
