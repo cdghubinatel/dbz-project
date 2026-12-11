@@ -25,6 +25,7 @@ Não é preciso instalar Godot nem .NET.
 
 ```bash
 # baixe GenkiDama-linux_x86_64.tar.gz e extraia
+mkdir -p GenkiDama
 tar -xzf GenkiDama-linux_x86_64.tar.gz -C GenkiDama
 cd GenkiDama
 ./GenkiDama
@@ -67,7 +68,8 @@ levar alguns minutos; as execuções seguintes são imediatas.
 
 ## Opção 2 — Executar o projeto no Godot
 
-1. Instale o **Godot 4.7.2 Mono** e o **.NET SDK 8+**.
+1. Instale o **Godot 4.7.2 Mono** ([download](https://godotengine.org/download/archive/4.7.2-stable/))
+   e o **.NET SDK 8+** ([download](https://dotnet.microsoft.com/download)).
 2. Clone o repositório e abra a pasta no Godot (**Import**).
 3. Pressione **F5**. A cena inicial é o seletor de jogos (`GameSelect`).
 
