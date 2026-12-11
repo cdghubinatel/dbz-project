@@ -39,7 +39,12 @@ public static class DuelRules
 			Math.Clamp(chargeA, 0.0f, 1.0f) - Math.Clamp(chargeB, 0.0f, 1.0f)
 		);
 
-		return (int)MathF.Round(difference * 40.0f, MidpointRounding.AwayFromZero);
+		// Empate é stalemate; qualquer vantagem já machuca o perdedor, para o
+		// confronto não virar um no-op de 1-3 de dano.
+		if (difference <= 0.0f)
+			return 0;
+
+		return (int)MathF.Round(10.0f + 30.0f * difference, MidpointRounding.AwayFromZero);
 	}
 
 	public static DuelRoundOutcome RoundOutcome(int hpA, int hpB)

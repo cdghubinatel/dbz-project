@@ -84,4 +84,32 @@ public class PoseDuelistInputTests
 
         Assert.That(input.TryConsumeFire(out _, out _), Is.False);
     }
+
+    [Test]
+    public void Shot_seen_during_countdown_is_kept_until_the_fight_starts()
+    {
+        PoseDuelistInput input = new("center");
+
+        input.Update(Frame(0, 0.4f, "charging"), 1.0);
+        input.Update(Frame(1, 0.0f, "idle", fireCharge: 0.9f), 2.0);
+
+        // O diretor não chama ResetPending na virada para Fight: o disparo
+        // feito na contagem vale no primeiro frame da luta.
+        Assert.That(input.TryConsumeFire(out float charge, out bool fizzle), Is.True);
+        Assert.That(charge, Is.EqualTo(0.9f).Within(0.001f));
+        Assert.That(fizzle, Is.False);
+    }
+
+    [Test]
+    public void Reset_at_countdown_discards_a_shot_from_the_previous_result()
+    {
+        PoseDuelistInput input = new("center");
+
+        input.Update(Frame(0, 0.4f, "charging"), 1.0);
+        input.Update(Frame(1, 0.0f, "idle", fireCharge: 0.9f), 2.0);
+
+        input.ResetPending();
+
+        Assert.That(input.TryConsumeFire(out _, out _), Is.False);
+    }
 }

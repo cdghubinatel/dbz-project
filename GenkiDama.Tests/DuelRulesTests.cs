@@ -22,11 +22,18 @@ public class DuelRulesTests
     }
 
     [Test]
-    public void Clash_uses_charge_difference()
+    public void Clash_uses_a_base_plus_charge_difference()
     {
-        Assert.That(DuelRules.ClashDamage(0.9f, 0.4f), Is.EqualTo(20));
+        Assert.That(DuelRules.ClashDamage(0.9f, 0.4f), Is.EqualTo(25));
         Assert.That(DuelRules.ClashDamage(0.5f, 0.5f), Is.EqualTo(0));
-        Assert.That(DuelRules.ClashDamage(0.3f, 0.9f), Is.EqualTo(24));
+        Assert.That(DuelRules.ClashDamage(0.3f, 0.9f), Is.EqualTo(28));
+    }
+
+    [Test]
+    public void Close_clash_still_hurts_the_loser()
+    {
+        Assert.That(DuelRules.ClashDamage(0.98f, 0.91f), Is.EqualTo(12));
+        Assert.That(DuelRules.ClashDamage(0.98f, 0.94f), Is.EqualTo(11));
     }
 
     [Test]

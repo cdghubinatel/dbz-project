@@ -312,10 +312,16 @@ public partial class DuelDirector : Node3D
 		if (_tournament)
 			_bestCharge.ObserveShot(charge, false);
 
-		if (duelistId == "goku")
-			(_inputB as CpuDuelistInput)?.NotifyOpponentFire(_clock);
-		else
-			(_inputA as CpuDuelistInput)?.NotifyOpponentFire(_clock);
+		// A resposta automática existe só para a atração/autoplay (CPU × CPU).
+		// Contra o jogador ela transformava todo disparo numa janela de
+		// confronto e o dano virava a diferença de carga (1-3 de HP).
+		if (input is CpuDuelistInput)
+		{
+			if (duelistId == "goku")
+				(_inputB as CpuDuelistInput)?.NotifyOpponentFire(_clock);
+			else
+				(_inputA as CpuDuelistInput)?.NotifyOpponentFire(_clock);
+		}
 		attacker.Fire(charge, defender.GlobalPosition);
 		Vector3 from = attacker.GlobalPosition + Vector3.Up * attacker.ChestHeight;
 		Vector3 to = defender.GlobalPosition + Vector3.Up * defender.ChestHeight;
@@ -463,6 +469,10 @@ public partial class DuelDirector : Node3D
 			case DuelPhase.Countdown:
 				_hpA = _flow.HpA;
 				_hpB = _flow.HpB;
+				// Descarta um disparo da tela de resultado, mas deixa o da
+				// contagem valer no "LUTE!". O serviço já zerou a carga.
+				_inputA.ResetPending();
+				_inputB.ResetPending();
 				_hud.SetCenter("CARREGUE!");
 				_hud.SetHint("");
 				_hud.ShowTutorial(true);
@@ -471,8 +481,6 @@ public partial class DuelDirector : Node3D
 			case DuelPhase.Fight:
 				_hud.ShowTutorial(false);
 				_hud.SetCenter("LUTE!");
-				_inputA.ResetPending();
-				_inputB.ResetPending();
 				(_inputA as CpuDuelistInput)?.ResetForRound();
 				(_inputB as CpuDuelistInput)?.ResetForRound();
 				_goku.ResetForRound();

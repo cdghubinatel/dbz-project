@@ -39,7 +39,7 @@ public class DuelFlowTests
         flow.Tick(101.4);
         flow.Tick(101.4 + DuelFlow.ClashSeconds + 0.01);
 
-        Assert.That(flow.HpB, Is.EqualTo(80));
+        Assert.That(flow.HpB, Is.EqualTo(75));
         Assert.That(flow.HpA, Is.EqualTo(100));
     }
 
@@ -90,7 +90,7 @@ public class DuelFlowTests
         Assert.That(flow.ClashPending, Is.True);
 
         flow.Tick(101.3 + DuelFlow.ClashSeconds + 0.01);
-        Assert.That(flow.HpB, Is.EqualTo(84)); // 0.8 x 0.4 => 16 de dano
+        Assert.That(flow.HpB, Is.EqualTo(78)); // 0.8 x 0.4 => 10 + 30 * 0.4 = 22
     }
 
     [Test]

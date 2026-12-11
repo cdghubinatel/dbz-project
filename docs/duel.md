@@ -62,10 +62,14 @@ recuperação. A HUD mostra "FIZZLE!".
 - Dano: `10 + 40 × carga` (20 a 50 com a carga mínima).
 - Cooldown de 0,6 s entre disparos.
 - Se os dois dispararem dentro de 0,2 s, é confronto: os feixes se encontram e
-  disputam por ~0,9 s; o dano `round((maior − menor) × 40)` só é aplicado no
-  fim, e empate não causa dano. O tempo do round espera o confronto resolver.
-  Na tela, o ponto de encontro começa no centro e desliza na direção de quem tem
+  disputam por ~0,9 s; o dano `10 + 30 × (maior − menor)` só é aplicado no fim,
+  e empate não causa dano. O tempo do round espera o confronto resolver. Na
+  tela, o ponto de encontro começa no centro e desliza na direção de quem tem
   mais carga, com tremor que diminui até o resultado.
+- A CPU carrega mais devagar que um confronto reativo: ela dispara a cada ~2 s,
+  dando tempo para o jogador completar a carga e o gesto.
+- Um disparo feito durante a contagem vale no primeiro frame da luta; o da tela
+  de resultado é descartado no início da contagem seguinte.
 - Round de 45 s; sem K.O., vence quem tiver mais HP. Empate conta para os dois.
 - Melhor de 3, encerrando em 2 vitórias. Um 2–2 vai para **morte súbita**: o
   primeiro dano vence.

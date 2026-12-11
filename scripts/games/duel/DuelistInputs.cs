@@ -106,6 +106,10 @@ public sealed class PoseDuelistInput : IDuelistInput
 /// <summary>IA simples: carrega e dispara ao atingir um limiar sorteado.</summary>
 public sealed class CpuDuelistInput : IDuelistInput
 {
+	// O jogador leva 2 s para encher a carga e ainda precisa fazer o gesto.
+	// A 0,3/s a CPU dispara a cada ~2 s, dando tempo para o ciclo humano.
+	private const float ChargePerSecond = 0.3f;
+
 	private readonly Random _random;
 	private float _threshold;
 	private double _lastNow = -1.0;
@@ -138,7 +142,7 @@ public sealed class CpuDuelistInput : IDuelistInput
 			return;
 		}
 
-		_charge = Math.Min(1.0f, _charge + (float)delta / 2.0f);
+		_charge = Math.Min(1.0f, _charge + (float)delta * ChargePerSecond);
 	}
 
 	public bool TryConsumeFire(out float charge, out bool fizzle)
