@@ -7,6 +7,16 @@ Jogo de fã de Dragon Ball Z feito em **Godot 4.7 (C#)**, com dois modos:
 - 📦 **Releases:** <https://github.com/cdghubinatel/dbz-project/releases>
 - 💻 **Código-fonte:** este repositório
 
+## Sumário
+
+- [Requisitos](#requisitos)
+- [Opção 1 — Jogar a versão compilada](#opção-1--jogar-a-versão-compilada)
+- [Opção 2 — Executar o projeto no Godot](#opção-2--executar-o-projeto-no-godot)
+- [Jogos](#jogos)
+- [Controles](#controles)
+- [Serviço de pose (câmera)](#serviço-de-pose-câmera)
+- [Solução de problemas](#solução-de-problemas)
+
 ## Requisitos
 
 | Para… | Você precisa de |
