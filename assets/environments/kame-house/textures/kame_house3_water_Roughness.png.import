@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhgbanaum70pa"
 path.s3tc="res://.godot/imported/kame_house3_water_Roughness.png-ae874c43a2e1d91922b90f83bd80d873.s3tc.ctex"
+path.etc2="res://.godot/imported/kame_house3_water_Roughness.png-ae874c43a2e1d91922b90f83bd80d873.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/kame-house/textures/kame_house3_water_Roughness.png"
-dest_files=["res://.godot/imported/kame_house3_water_Roughness.png-ae874c43a2e1d91922b90f83bd80d873.s3tc.ctex"]
+dest_files=["res://.godot/imported/kame_house3_water_Roughness.png-ae874c43a2e1d91922b90f83bd80d873.s3tc.ctex", "res://.godot/imported/kame_house3_water_Roughness.png-ae874c43a2e1d91922b90f83bd80d873.etc2.ctex"]
 
 [params]
 

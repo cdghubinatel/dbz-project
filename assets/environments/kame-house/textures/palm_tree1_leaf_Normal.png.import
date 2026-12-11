@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://k2r2gsdbfg0o"
 path.s3tc="res://.godot/imported/palm_tree1_leaf_Normal.png-50d794f20e1bc50e89a2fc27d46cf5d8.s3tc.ctex"
+path.etc2="res://.godot/imported/palm_tree1_leaf_Normal.png-50d794f20e1bc50e89a2fc27d46cf5d8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/kame-house/textures/palm_tree1_leaf_Normal.png"
-dest_files=["res://.godot/imported/palm_tree1_leaf_Normal.png-50d794f20e1bc50e89a2fc27d46cf5d8.s3tc.ctex"]
+dest_files=["res://.godot/imported/palm_tree1_leaf_Normal.png-50d794f20e1bc50e89a2fc27d46cf5d8.s3tc.ctex", "res://.godot/imported/palm_tree1_leaf_Normal.png-50d794f20e1bc50e89a2fc27d46cf5d8.etc2.ctex"]
 
 [params]
 

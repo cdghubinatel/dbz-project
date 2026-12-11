@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4lo0dd0h3fr3"
 path.s3tc="res://.godot/imported/kame_house3_sand_Normal.png-66511fb8b7aeb72955e6f0f10de91ef5.s3tc.ctex"
+path.etc2="res://.godot/imported/kame_house3_sand_Normal.png-66511fb8b7aeb72955e6f0f10de91ef5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/kame-house/textures/kame_house3_sand_Normal.png"
-dest_files=["res://.godot/imported/kame_house3_sand_Normal.png-66511fb8b7aeb72955e6f0f10de91ef5.s3tc.ctex"]
+dest_files=["res://.godot/imported/kame_house3_sand_Normal.png-66511fb8b7aeb72955e6f0f10de91ef5.s3tc.ctex", "res://.godot/imported/kame_house3_sand_Normal.png-66511fb8b7aeb72955e6f0f10de91ef5.etc2.ctex"]
 
 [params]
 

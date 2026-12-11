@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpa8rgnk88o7k"
 path.s3tc="res://.godot/imported/kame_house3_water_BaseColor.png-9e3af073bec190cbbdcd85826a8bec4a.s3tc.ctex"
+path.etc2="res://.godot/imported/kame_house3_water_BaseColor.png-9e3af073bec190cbbdcd85826a8bec4a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environments/kame-house/textures/kame_house3_water_BaseColor.png"
-dest_files=["res://.godot/imported/kame_house3_water_BaseColor.png-9e3af073bec190cbbdcd85826a8bec4a.s3tc.ctex"]
+dest_files=["res://.godot/imported/kame_house3_water_BaseColor.png-9e3af073bec190cbbdcd85826a8bec4a.s3tc.ctex", "res://.godot/imported/kame_house3_water_BaseColor.png-9e3af073bec190cbbdcd85826a8bec4a.etc2.ctex"]
 
 [params]
 
