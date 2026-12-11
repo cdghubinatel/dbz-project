@@ -1,29 +1,109 @@
 # DBZ Project
 
-Plataforma de jogos de fã de Dragon Ball Z feita em Godot 4.7 (C#). A primeira frente é o **Genki Dama**: o Goku carrega a esfera de energia na Kame House enquanto o Kid Buu se aproxima.
+Jogo de fã de Dragon Ball Z feito em **Godot 4.7 (C#)**, com dois modos:
+**Genki Dama** e **Duelo Kamehameha**.
+
+- 🌐 **Página de download:** <https://cdghubinatel.github.io/dbz-project/>
+- 📦 **Releases:** <https://github.com/cdghubinatel/dbz-project/releases>
+- 💻 **Código-fonte:** este repositório
 
 ## Requisitos
 
-- Godot 4.7.2 Mono (C#)
-- .NET SDK 8.0 ou superior (jogo e testes compilam para `net8.0`; o SDK 10 também serve)
-- Python 3.10+ com OpenCV e rtmlib (opcional; apenas para o serviço de pose com câmera)
+| Para… | Você precisa de |
+| --- | --- |
+| Jogar o build compilado | Nada além do sistema — o runtime .NET vai dentro do pacote. Para a câmera: Python 3 e internet na primeira execução. |
+| Rodar pelo Godot | **Godot 4.7.2 Mono (C#)** e **.NET SDK 8.0+** (o SDK 10 também funciona). |
+| Usar a câmera no Godot | Python 3.10+; as dependências do serviço de pose são instaladas por um script. |
 
-## Como executar
+## Opção 1 — Jogar a versão compilada
 
-Abra o projeto no Godot e pressione **F5**; o **seletor de jogos** (`GameSelect`) será aberto. Escolher um jogo salva a escolha e abre o menu dele. Pelo terminal:
+Baixe pela [página do projeto](https://cdghubinatel.github.io/dbz-project/) ou direto na
+[release mais recente](https://github.com/cdghubinatel/dbz-project/releases/latest).
+Não é preciso instalar Godot nem .NET.
+
+### Linux (x86_64)
+
+```bash
+# baixe GenkiDama-linux_x86_64.tar.gz e extraia
+tar -xzf GenkiDama-linux_x86_64.tar.gz -C GenkiDama
+cd GenkiDama
+./GenkiDama
+```
+
+Mantenha o executável `GenkiDama` e a pasta `data_DBZ Project_linuxbsd_x86_64/` juntos.
+O PCK já está embutido no executável, então renomear/mover o binário não quebra o
+jogo — mas a pasta de dados precisa continuar ao lado dele.
+
+### Windows (x64)
+
+1. Baixe `GenkiDama-win64.zip` e extraia.
+2. Execute `GenkiDama.exe`.
+3. Se o SmartScreen aparecer, clique em **Mais informações → Executar assim mesmo**
+   (o build não é assinado).
+
+### macOS (Apple Silicon)
+
+1. Baixe `GenkiDama-macos_arm64.zip` e extraia.
+2. Abra `GenkiDama.app`.
+3. Na primeira vez o Gatekeeper pode bloquear. Clique com o botão direito no app →
+   **Abrir**, ou remova a quarentena:
+
+```bash
+xattr -dr com.apple.quarantine GenkiDama.app
+```
+
+### Câmera no build compilado
+
+O pacote já inclui o serviço de pose (`tools/` + `pose_service.sh`/`pose_service.bat`).
+Na primeira vez que a câmera for usada, o jogo executa o serviço, que cria o `.venv`
+e instala as dependências automaticamente. Isso **requer Python 3 e internet** e pode
+levar alguns minutos; as execuções seguintes são imediatas.
+
+- Não rode um segundo serviço de pose manualmente: o jogo sobe o dele nas portas
+  corretas (UDP `5005`, API de controle `5006`/`5007`).
+- Os modelos de pose são baixados para `~/.cache/rtmlib` na primeira execução.
+- Configurações e calibração ficam em `user://` (no Linux,
+  `~/.local/share/godot/app_userdata/DBZ Project/`).
+
+## Opção 2 — Executar o projeto no Godot
+
+1. Instale o **Godot 4.7.2 Mono** e o **.NET SDK 8+**.
+2. Clone o repositório e abra a pasta no Godot (**Import**).
+3. Pressione **F5**. A cena inicial é o seletor de jogos (`GameSelect`).
+
+Pelo terminal:
 
 ```bash
 dotnet build "DBZ Project.sln"
 "$HOME/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64" --path .
 ```
 
-## Builds publicados
+Testes:
 
-Os builds nativos ficam em [Releases](https://github.com/cdghubinatel/dbz-project/releases) e a página de download é <https://cdghubinatel.github.io/dbz-project/>.
+```bash
+dotnet test "DBZ Project.sln"
+```
 
-No Linux, extraia o `.tar.gz` e execute `./GenkiDama` de dentro da pasta extraída. Mantenha o executável e a pasta `data_DBZ Project_linuxbsd_x86_64/` juntos.
+### Câmera rodando pelo Godot
 
-A câmera usa o serviço de pose incluído no pacote. Na primeira execução ele cria o `.venv` e instala as dependências (requer Python 3 e internet); as execuções seguintes reutilizam o ambiente. Não inicie um segundo serviço manualmente — o jogo sobe o dele nas portas corretas.
+Crie o ambiente Python uma vez:
+
+```bash
+python3 tools/setup_pose_env.py
+```
+
+Depois disso, o jogo inicia o serviço de pose automaticamente ao entrar em um modo
+com câmera (ele usa `.venv/bin/python` quando existe). Para rodar o serviço
+separadamente:
+
+```bash
+.venv/bin/python tools/run_pose_service.py \
+  --source camera --camera-index 0 \
+  --detector pose --pose-mode lightweight --pose-device cpu
+```
+
+Detalhes de configuração, calibração de ROI, replay sem câmera e portas estão em
+[Serviço de pose (câmera)](#serviço-de-pose-câmera).
 
 ## Jogos
 
@@ -104,6 +184,18 @@ demais opções apenas abrem suas cenas.
 
 ## Controles
 
+### Menus
+
+| Tecla / ação | Ação |
+| --- | --- |
+| `↑` / `↓` | Navega entre os cards e opções |
+| `Enter` / `Espaço` | Confirma a opção selecionada |
+| `Esc` | Fecha a janela aberta ou volta ao menu anterior |
+| `Q` | Sai do jogo |
+| Mouse | Passar o cursor foca; clique confirma |
+
+### Partida
+
 | Tecla | Ação |
 | --- | --- |
 | `+` / `=` / `KP +` | Adiciona uma pessoa com a mão levantada |
@@ -111,6 +203,8 @@ demais opções apenas abrem suas cenas.
 | `R` | Reseta a contagem e a energia |
 | `Esc` | Volta ao menu principal |
 | `F5` | Reinicia a batalha do começo |
+
+Nos modos com câmera, levante as mãos na frente dela em vez de usar o teclado.
 
 ## Serviço de pose (câmera)
 
@@ -730,3 +824,36 @@ O menu fica em `scenes/games/genki-dama/MainMenu.tscn` + `scripts/games/genki_da
 ```bash
 dotnet build "DBZ Project.sln" -v q --nologo
 ```
+
+## Solução de problemas
+
+### “Couldn't load project data… Is the .pck file missing?”
+
+Acontecia nas builds antigas quando o executável era renomeado/movido. Desde a
+**v0.1.2** o PCK é embutido no binário; baixe a release atual. A pasta
+`data_..._x86_64/` ainda precisa ficar ao lado do executável.
+
+### “SERVIÇO DE POSE OFFLINE”
+
+- **Build compilada:** a primeira execução instala o `.venv`; aguarde terminar e
+  acompanhe o console. É preciso ter Python 3 e internet.
+- **Godot:** rode `python3 tools/setup_pose_env.py`.
+- Verifique se a câmera não está sendo usada por outro aplicativo (navegador,
+  reunião, OBS etc.).
+- Não deixe um serviço manual rodando: o jogo inicia o dele.
+
+### Preview do duelo preso em “AGUARDANDO IMAGEM”
+
+O duelo usa a API de controle na porta `5007` e abre a câmera. Se outro serviço
+de pose estiver rodando (por exemplo, o do menu, porta `5006`), ele segura a
+câmera e a porta UDP `5005`, e o duelo não consegue subir o serviço dele.
+Encerre o serviço manual e abra o jogo novamente.
+
+### macOS bloqueia o aplicativo
+
+Clique com o botão direito em `GenkiDama.app` → **Abrir**, ou rode
+`xattr -dr com.apple.quarantine GenkiDama.app`.
+
+### Windows SmartScreen
+
+Clique em **Mais informações → Executar assim mesmo**. O build não é assinado.
