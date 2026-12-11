@@ -26,6 +26,6 @@ public partial class GokuVoiceController : VoiceController
 		RegisterCue(CueAttackPrep, Directory, "05_preparacao_ataque.mp3",
 			"GOKU: Obrigado, pessoal!... Obrigado a todos vocês! Agora sim... o poder está completo! Muito bem, Kid Buu... ESTÁ PRONTO?! RECEBA A ENERGIA DE TODO O UNIVERSO!... HAAAAAAAAAA!");
 		RegisterCue(CueFarewell, Directory, "06_despedida_boo.mp3",
-			"GOKU: Você foi incrível. Deu o melhor de si e por isso eu o admiro... Passou por várias transformações, foi o mais forte de todos... Agora espero que renasça como uma pessoa boa... Estou esperando por isso para lutarmos de novo! Eu também vou treinar... vou treinar muito para ficar mais forte! Adeus, Boo!...");
+			"GOKU: Adeus, Boo!...");
 	}
 }
