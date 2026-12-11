@@ -11,6 +11,10 @@ public partial class MenuBackdrop : Control
 	private static readonly Color Gold = new Color("ffb020");
 
 	public bool ReduceMotion;
+	public bool ShowGlow = true;
+	public Vector2 GlowCenter = new Vector2(0.775f, 0.48f);
+	public Color GlowTint = new Color("ffb020");
+	public float GlowStrength = 1.0f;
 
 	private float _time;
 
@@ -106,7 +110,10 @@ public partial class MenuBackdrop : Control
 
 	private void DrawBackdropGlow(Vector2 size)
 	{
-		Vector2 orbCenter = new Vector2(size.X * 0.775f, size.Y * 0.48f);
+		if (!ShowGlow)
+			return;
+
+		Vector2 orbCenter = new Vector2(size.X * GlowCenter.X, size.Y * GlowCenter.Y);
 		float baseRadius = Mathf.Min(size.X, size.Y) * 0.2f;
 
 		for (int layer = 10; layer >= 1; layer--)
@@ -116,7 +123,12 @@ public partial class MenuBackdrop : Control
 			DrawCircle(
 				orbCenter,
 				radius,
-				new Color(0.08f, 0.35f, 0.62f, 0.008f + (10 - layer) * 0.0018f)
+				new Color(
+					0.08f,
+					0.35f,
+					0.62f,
+					(0.008f + (10 - layer) * 0.0018f) * GlowStrength
+				)
 			);
 		}
 
@@ -127,7 +139,12 @@ public partial class MenuBackdrop : Control
 			DrawCircle(
 				orbCenter,
 				baseRadius * (1.1f + layer * 0.5f + pulse * 0.04f),
-				new Color(Gold.R, Gold.G, Gold.B, 0.004f + (4 - layer) * 0.003f)
+				new Color(
+					GlowTint.R,
+					GlowTint.G,
+					GlowTint.B,
+					(0.004f + (4 - layer) * 0.003f) * GlowStrength
+				)
 			);
 		}
 	}
