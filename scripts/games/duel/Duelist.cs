@@ -29,10 +29,12 @@ public partial class Duelist : Node3D
 	private double _firePoseUntil;
 	private float _targetHeight = 3.2f;
 
-	// No duelo a carga mostra as mãos no quadril (juntando energia); os
-	// braços só sobem no arremesso. A cena do Genki Dama mantém o padrão
-	// de 1,4 s, em que a animação já está com os braços erguidos.
-	private const double DuelChargingPoseTime = 0.6;
+	// No duelo a carga para antes de a animação curvar o tronco: o Goku
+	// fica ereto, com as mãos na altura do quadril. No disparo os braços
+	// são empurrados à frente pela pose procedural do GokuController. A
+	// cena do Genki Dama mantém o padrão de 1,4 s, em que a animação já
+	// está com os braços erguidos.
+	private const double DuelChargingPoseTime = 0.5;
 
 	/// <summary>
 	/// Calcula a caixa dos meshes do modelo e encosta os pés no chão do nó,

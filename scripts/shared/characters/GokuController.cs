@@ -47,21 +47,18 @@ public partial class GokuController : Node3D
 	[Export]
 	public float TalkSwayDegrees = 0.8f;
 
-	[ExportGroup("Duel Attack")]
+	[ExportGroup("Duel Strike")]
 	[Export]
-	public double DuelAttackPoseTime = 1.5;
+	public float DuelStrikeDuration = 0.25f;
 
 	[Export]
-	public double DuelIdlePoseTime = 7.0;
+	public float DuelStrikeHold = 0.5f;
 
 	[Export]
-	public float DuelAttackSpeed = 3.0f;
+	public float DuelStrikeReturnDuration = 0.35f;
 
 	[Export]
-	public float DuelAttackHold = 0.45f;
-
-	[Export]
-	public float DuelReturnSpeed = 6.0f;
+	public float DuelStrikeReach = 19.0f;
 
 	[ExportGroup("Throw")]
 	[Export]
@@ -132,10 +129,7 @@ public partial class GokuController : Node3D
 	private float _throwStartGlobalYaw;
 	private float _throwTargetYaw;
 
-	private bool _duelAttacking;
-	private bool _duelHolding;
-	private bool _duelReturning;
-	private double _duelHoldUntil;
+	private bool _duelStrike;
 
 	public override void _Ready()
 	{
@@ -174,9 +168,7 @@ public partial class GokuController : Node3D
 		if (Skeleton == null)
 			return;
 
-		bool duelAttacking = _duelAttacking || _duelHolding || _duelReturning;
-
-		if (!_isCharging && !duelAttacking)
+		if (!_isCharging)
 		{
 			if (_pendingBasePose)
 			{
@@ -199,70 +191,17 @@ public partial class GokuController : Node3D
 	}
 
 	/// <summary>
-	/// No duelo a animação é a mesma da cena do Genki Dama: as mãos sobem
-	/// até acima da cabeça no disparo e depois descem sozinhas.
+	/// A carga para no instante em que o Goku está ereto, com as mãos na
+	/// altura do quadril. O arremesso do duelo é procedural (veja
+	/// <see cref="PlayDuelAttack"/>), então a animação não segue adiante.
 	/// </summary>
 	private void UpdateAnimationState()
 	{
 		if (AnimationPlayer == null)
 			return;
 
-		if (_duelAttacking)
-		{
-			if (AnimationPlayer.CurrentAnimationPosition >= DuelAttackPoseTime)
-			{
-				AnimationPlayer.Pause();
-				AnimationPlayer.Seek(DuelAttackPoseTime, true);
-				AnimationPlayer.SpeedScale = 1.0f;
-
-				_duelAttacking = false;
-				_duelHolding = true;
-				_duelHoldUntil = Time.GetTicksMsec() / 1000.0 + DuelAttackHold;
-			}
-
-			return;
-		}
-
-		if (_duelHolding)
-		{
-			if (Time.GetTicksMsec() / 1000.0 >= _duelHoldUntil)
-			{
-				_duelHolding = false;
-				_duelReturning = true;
-
-				AnimationPlayer.Play(ChargingAnimationName);
-				AnimationPlayer.Seek(DuelAttackPoseTime, true);
-				AnimationPlayer.SpeedScale = DuelReturnSpeed;
-			}
-
-			return;
-		}
-
-		if (_duelReturning)
-		{
-			if (AnimationPlayer.CurrentAnimationPosition >= DuelIdlePoseTime)
-			{
-				AnimationPlayer.Pause();
-				AnimationPlayer.Seek(0.0, true);
-				AnimationPlayer.SpeedScale = 1.0f;
-
-				_duelReturning = false;
-				_pendingBasePose = true;
-				_breathTime = 0.0f;
-			}
-
-			return;
-		}
-
 		if (_isCharging && AnimationPlayer.CurrentAnimationPosition >= ChargingPoseTime)
 			StopAtChargingPose();
-	}
-
-	private void CancelDuelAttack()
-	{
-		_duelAttacking = false;
-		_duelHolding = false;
-		_duelReturning = false;
 	}
 
 	/// <summary>
@@ -287,9 +226,9 @@ public partial class GokuController : Node3D
 		}
 
 		// Uma nova carga interrompe o arremesso: as mãos voltam para a
-		// pose de carregamento em vez de continuarem subindo.
+		// pose de carregamento em vez de continuarem à frente.
 		_throwing = false;
-		CancelDuelAttack();
+		_duelStrike = false;
 		_poseHeld = false;
 		_pendingBasePose = false;
 		_breathTime = 0.0f;
@@ -319,28 +258,37 @@ public partial class GokuController : Node3D
 	}
 
 	/// <summary>
-	/// Disparo do duelo: retoma a animação da carga e leva as mãos para
-	/// cima da cabeça, segura por um instante e desce até a pose parada.
+	/// Disparo do duelo: a partir das mãos no quadril, empurra os dois
+	/// braços à frente na altura do peito (Kamehameha), segura a pose e
+	/// volta para os braços parados. As poses são calculadas por IK para
+	/// que as mãos fiquem realmente à frente do corpo, sem depender da
+	/// animação de carga, que ergue os braços acima da cabeça.
 	/// </summary>
 	public void PlayDuelAttack()
 	{
-		if (AnimationPlayer == null)
+		if (AnimationPlayer == null || Skeleton == null || _armBones == null)
 			return;
 
-		if (!AnimationPlayer.HasAnimation(ChargingAnimationName))
-			return;
-
-		_throwing = false;
 		_isCharging = false;
-		_duelAttacking = true;
-		_duelHolding = false;
-		_duelReturning = false;
 		_poseHeld = false;
 		_pendingBasePose = false;
+		_throwing = true;
+		_duelStrike = true;
+		_throwTime = 0.0f;
+		_throwStartYaw = Rotation.Y;
+		// No duelo os dois já estão frente a frente; não há giro extra.
+		_throwTargetYaw = Rotation.Y;
 
-		AnimationPlayer.Play(ChargingAnimationName);
-		AnimationPlayer.Seek(ChargingPoseTime, true);
-		AnimationPlayer.SpeedScale = Mathf.Max(DuelAttackSpeed, 0.05f);
+		_chargeArmPoses = new Transform3D[_armBones.Length];
+
+		for (int i = 0; i < _armBones.Length; i++)
+			_chargeArmPoses[i] = Skeleton.GetBonePose(_armBones[i]);
+
+		_throwArmPoses = BuildDuelStrikeArmPoses();
+
+		// A pose do ataque é procedural; parar a animação evita que ela
+		// continue mexendo nos braços por baixo.
+		AnimationPlayer.Stop();
 
 		GD.Print("Goku: ataque do duelo iniciado.");
 	}
@@ -507,8 +455,7 @@ public partial class GokuController : Node3D
 		if (Skeleton == null || _armBones == null)
 			return;
 
-		CancelDuelAttack();
-
+		_duelStrike = false;
 		_throwing = true;
 		_throwTime = 0.0f;
 		_throwStartYaw = Rotation.Y;
@@ -610,6 +557,147 @@ public partial class GokuController : Node3D
 		return result;
 	}
 
+	/// <summary>
+	/// Monta a pose do disparo do duelo: as duas mãos saem do quadril e
+	/// vão para a frente, na altura do peito, com os braços quase retos.
+	/// Parte da pose de carga atual e devolve as poses dos ossos dos braços.
+	/// </summary>
+	private Transform3D[] BuildDuelStrikeArmPoses()
+	{
+		int leftArm = FindArm("LeftArm");
+		int leftForeArm = FindArm("LeftForeArm");
+		int leftHand = FindArm("LeftHand");
+		int rightArm = FindArm("RightArm");
+		int rightForeArm = FindArm("RightForeArm");
+		int rightHand = FindArm("RightHand");
+
+		if (
+			leftArm < 0
+			|| leftForeArm < 0
+			|| leftHand < 0
+			|| rightArm < 0
+			|| rightForeArm < 0
+			|| rightHand < 0
+		)
+			return _chargeArmPoses;
+
+		// Alvos no espaço do esqueleto. O eixo Z aponta para a frente do
+		// Goku; as mãos ficam levemente para dentro e abaixo do ombro.
+		Vector3 leftShoulder = Skeleton.GetBoneGlobalPose(leftArm).Origin;
+		Vector3 rightShoulder = Skeleton.GetBoneGlobalPose(rightArm).Origin;
+
+		Vector3 leftTarget =
+			leftShoulder + new Vector3(-6.0f, -4.5f, DuelStrikeReach);
+		Vector3 rightTarget =
+			rightShoulder + new Vector3(6.0f, -4.5f, DuelStrikeReach);
+
+		SolveArmIk(
+			leftArm,
+			leftForeArm,
+			leftHand,
+			leftTarget,
+			new Vector3(0.6f, -0.6f, -0.5f)
+		);
+		SolveArmIk(
+			rightArm,
+			rightForeArm,
+			rightHand,
+			rightTarget,
+			new Vector3(-0.6f, -0.6f, -0.5f)
+		);
+
+		var result = new Transform3D[_armBones.Length];
+
+		for (int i = 0; i < _armBones.Length; i++)
+			result[i] = Skeleton.GetBonePose(_armBones[i]);
+
+		for (int i = 0; i < _armBones.Length; i++)
+		{
+			if (_armBones[i] >= 0)
+				Skeleton.SetBonePose(_armBones[i], _chargeArmPoses[i]);
+		}
+
+		return result;
+	}
+
+	/// <summary>
+	/// IK de dois ossos: gira o braço e o antebraço para levar o punho até
+	/// <paramref name="target"/>, usando <paramref name="pole"/> para
+	/// escolher para onde o cotovelo aponta.
+	/// </summary>
+	private void SolveArmIk(
+		int upperArm,
+		int foreArm,
+		int hand,
+		Vector3 target,
+		Vector3 pole
+	)
+	{
+		Vector3 shoulder = Skeleton.GetBoneGlobalPose(upperArm).Origin;
+		Vector3 elbow = Skeleton.GetBoneGlobalPose(foreArm).Origin;
+		Vector3 wrist = Skeleton.GetBoneGlobalPose(hand).Origin;
+
+		float upperLength = (elbow - shoulder).Length();
+		float foreLength = (wrist - elbow).Length();
+
+		Vector3 toTarget = target - shoulder;
+		float distance = Mathf.Clamp(
+			toTarget.Length(),
+			Mathf.Abs(upperLength - foreLength) + 0.01f,
+			upperLength + foreLength - 0.01f
+		);
+
+		if (distance <= 0.0f)
+			return;
+
+		Vector3 direction = toTarget.Normalized();
+		float cosAngle = Mathf.Clamp(
+			(upperLength * upperLength + distance * distance - foreLength * foreLength)
+				/ (2.0f * upperLength * distance),
+			-1.0f,
+			1.0f
+		);
+		float sinAngle = Mathf.Sqrt(Mathf.Max(0.0f, 1.0f - cosAngle * cosAngle));
+
+		Vector3 perpendicular = pole - direction * pole.Dot(direction);
+
+		if (perpendicular.LengthSquared() < 0.000001f)
+			perpendicular = Vector3.Up - direction * direction.Dot(Vector3.Up);
+
+		perpendicular = perpendicular.Normalized();
+
+		Vector3 solvedElbow =
+			shoulder
+			+ direction * (upperLength * cosAngle)
+			+ perpendicular * (upperLength * sinAngle);
+
+		RotateBoneTowards(upperArm, elbow - shoulder, solvedElbow - shoulder);
+
+		// Depois de girar o braço, o antebraço e o punho se moveram.
+		Vector3 movedElbow = Skeleton.GetBoneGlobalPose(foreArm).Origin;
+		Vector3 movedWrist = Skeleton.GetBoneGlobalPose(hand).Origin;
+
+		RotateBoneTowards(foreArm, movedWrist - movedElbow, target - movedElbow);
+	}
+
+	private void RotateBoneTowards(int bone, Vector3 from, Vector3 to)
+	{
+		if (from.LengthSquared() < 0.000001f || to.LengthSquared() < 0.000001f)
+			return;
+
+		Quaternion rotation = new Quaternion(from.Normalized(), to.Normalized());
+
+		if (rotation.IsEqualApprox(Quaternion.Identity))
+			return;
+
+		Transform3D global = Skeleton.GetBoneGlobalPose(bone);
+		global.Basis = new Basis(rotation) * global.Basis;
+
+		// SetBoneGlobalPose recalcula as poses dependentes na hora, então
+		// as leituras seguintes de antebraço e punho já estão corretas.
+		Skeleton.SetBoneGlobalPose(bone, global);
+	}
+
 	private int FindArm(string shortName)
 	{
 		return Skeleton.FindBone("mixamorig_" + shortName);
@@ -619,14 +707,22 @@ public partial class GokuController : Node3D
 	{
 		_throwTime += delta;
 
+		// O duelo empurra as mãos à frente num movimento curto; o Genki
+		// Dama mantém o arremesso mais longo definido nos exports.
+		float duration = _duelStrike ? DuelStrikeDuration : ThrowDuration;
+		float hold = _duelStrike ? DuelStrikeHold : ThrowHold;
+		float restDuration = _duelStrike
+			? DuelStrikeReturnDuration
+			: ThrowRestDuration;
+
 		float throwAmount;
 		float restAmount = 0.0f;
 
-		if (_throwTime <= ThrowDuration)
+		if (_throwTime <= duration)
 		{
-			throwAmount = SmoothStep(_throwTime / Mathf.Max(ThrowDuration, 0.01f));
+			throwAmount = SmoothStep(_throwTime / Mathf.Max(duration, 0.01f));
 		}
-		else if (_throwTime <= ThrowDuration + ThrowHold)
+		else if (_throwTime <= duration + hold)
 		{
 			throwAmount = 1.0f;
 		}
@@ -635,8 +731,8 @@ public partial class GokuController : Node3D
 			throwAmount = 1.0f;
 
 			float restT =
-				(_throwTime - ThrowDuration - ThrowHold) /
-				Mathf.Max(ThrowRestDuration, 0.01f);
+				(_throwTime - duration - hold)
+				/ Mathf.Max(restDuration, 0.01f);
 
 			restAmount = SmoothStep(Mathf.Clamp(restT, 0.0f, 1.0f));
 		}
@@ -666,7 +762,7 @@ public partial class GokuController : Node3D
 		yaw = Mathf.Lerp(yaw, _throwStartYaw, restAmount);
 		Rotation = new Vector3(0.0f, yaw, 0.0f);
 
-		if (_throwTime >= ThrowDuration + ThrowHold + ThrowRestDuration)
+		if (_throwTime >= duration + hold + restDuration)
 		{
 			_throwing = false;
 
@@ -677,6 +773,15 @@ public partial class GokuController : Node3D
 			}
 
 			Rotation = new Vector3(0.0f, _throwStartYaw, 0.0f);
+
+			if (_duelStrike)
+			{
+				// Os braços voltaram à pose parada: a respiração pode
+				// recapturar a base sem herdar o tronco da carga.
+				_duelStrike = false;
+				_pendingBasePose = true;
+				_breathTime = 0.0f;
+			}
 		}
 	}
 
