@@ -495,7 +495,7 @@ public partial class DuelMenu : Control
 
 	private string BestChargeText()
 	{
-		return _stats.BestCharge > 0.0f ? $"{_stats.BestCharge * 100.0f:0}%" : "—";
+		return $"{_stats.BestCharge * 100.0f:0}%";
 	}
 
 	private string RecordsText()

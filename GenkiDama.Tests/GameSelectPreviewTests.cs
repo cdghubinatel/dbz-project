@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -61,6 +62,18 @@ public class GameSelectPreviewTests
 
         Assert.That(games.Select(game => game.Entry.Id), Is.EqualTo(new[] { "a", "b" }));
         Assert.That(games[0].Preview.Kicker, Is.EqualTo("JOGO"));
+    }
+
+    [Test]
+    public void Every_enabled_catalog_game_maps_to_a_defined_emblem()
+    {
+        foreach (GameCatalogEntry entry in GameCatalog.All.Where(entry => entry.Enabled))
+        {
+            GameSelectPreviewData preview = GameSelectPreview.For(entry);
+
+            Assert.That(Enum.IsDefined(preview.Emblem), Is.True, entry.Id);
+            Assert.That(preview.AccentHex, Is.Not.Empty, entry.Id);
+        }
     }
 
     [Test]
