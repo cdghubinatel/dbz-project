@@ -11,8 +11,7 @@ permissions:
 
 env:
   GODOT_VERSION: "4.7.2"
-  GODOT_CHANNEL: "stable"
-  PROJECT_NAME: "DBZ Project"
+  GODOT_RELEASE: "4.7.2-stable"
   EXPORT_NAME: "GenkiDama"
 
 jobs:
@@ -26,7 +25,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '8.0.x'
 
       - name: Restore .NET dependencies
         run: dotnet restore "DBZ Project.sln"
@@ -35,104 +34,72 @@ jobs:
         run: dotnet test "DBZ Project.sln" -c Release --no-restore --nologo -v q
 
   build:
-    name: Build ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            artifact_name: linux_x86_64
-            export_preset: "Linux/X11"
-            binary_name: "GenkiDama"
-          - os: windows-latest
-            artifact_name: win64
-            export_preset: "Windows Desktop"
-            binary_name: "GenkiDama.exe"
-          - os: macos-latest
-            artifact_name: macos_arm64
-            export_preset: "macOS"
-            binary_name: "GenkiDama.app"
-
+    name: Export builds
+    needs: [test]
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          lfs: true
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '8.0.x'
 
-      - name: Restore .NET dependencies
-        run: dotnet restore "DBZ Project.sln"
-
-      - name: Build .NET project
-        run: dotnet build "DBZ Project.sln" -c Release --no-restore -v q --nologo
-
-      - name: Download Godot ${{ env.GODOT_VERSION }} ${{ matrix.os }}
-        id: godot
-        uses: firebelley/godot-export@v6.1.0
-        with:
-          godot_version: ${{ env.GODOT_VERSION }}
-          godot_channel: ${{ env.GODOT_CHANNEL }}
-          templates: true
-          cache: true
-          cache_key: "godot-${{ env.GODOT_VERSION }}-${{ matrix.os }}"
-
-      - name: Verify Godot
+      - name: Restore & build .NET
         run: |
-          echo "Godot path: ${{ steps.godot.outputs.godot_path }}"
-          ${{ steps.godot.outputs.godot_path }} --version
+          dotnet restore "DBZ Project.sln"
+          dotnet build "DBZ Project.sln" -c Release --no-restore -v q --nologo
 
-      - name: Export project
-        id: export
-        uses: firebelley/godot-export@v6.1.0
-        with:
-          godot_path: ${{ steps.godot.outputs.godot_path }}
-          project_path: .
-          export_preset: ${{ matrix.export_preset }}
-          export_path: build/${{ matrix.artifact_name }}/${{ env.EXPORT_NAME }}
-          verbose: true
-
-      - name: Package Linux
-        if: matrix.os == 'ubuntu-latest'
+      - name: Download Godot .NET editor
         run: |
-          cd build/${{ matrix.artifact_name }}
-          tar -czf ../../${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.tar.gz *
+          curl -fsSL -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_mono_linux_x86_64.zip"
+          unzip -q godot.zip
+          chmod +x "Godot_v${GODOT_RELEASE}_mono_linux_x86_64/Godot_v${GODOT_RELEASE}_mono_linux.x86_64"
+          echo "GODOT_BIN=${PWD}/Godot_v${GODOT_RELEASE}_mono_linux_x86_64/Godot_v${GODOT_RELEASE}_mono_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Download .NET export templates
+        run: |
+          curl -fsSL -o templates.tpz \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_mono_export_templates.tpz"
+          unzip -q templates.tpz -d templates_tmp
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mv templates_tmp/templates "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+
+      - name: Export presets
+        run: |
+          mkdir -p build/linux_x86_64 build/win64 build/macos_arm64
+          "$GODOT_BIN" --headless --path . --export-release "Linux/X11" "build/linux_x86_64/${EXPORT_NAME}"
+          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" "build/win64/${EXPORT_NAME}.exe"
+          "$GODOT_BIN" --headless --path . --export-release "macOS" "build/macos_arm64/${EXPORT_NAME}.app"
+
+      - name: Package artifacts
+        run: |
+          cd build/linux_x86_64
+          tar -czf "../../${EXPORT_NAME}-linux_x86_64.tar.gz" .
           cd ../..
-          ls -la ${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.tar.gz
-
-      - name: Package Windows
-        if: matrix.os == 'windows-latest'
-        run: |
-          cd build/${{ matrix.artifact_name }}
-          7z a -tzip ../../${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.zip *
+          cd build/win64
+          zip -qr "../../${EXPORT_NAME}-win64.zip" .
           cd ../..
-          ls -la ${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.zip
-
-      - name: Package macOS
-        if: matrix.os == 'macos-latest'
-        run: |
-          cd build/${{ matrix.artifact_name }}
-          zip -r ../../${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.zip *
+          cd build/macos_arm64
+          zip -qry "../../${EXPORT_NAME}-macos_arm64.zip" .
           cd ../..
-          ls -la ${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.zip
+          ls -lh *.tar.gz *.zip
 
-      - name: Upload artifact
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}
+          name: ${{ env.EXPORT_NAME }}-builds
           path: |
-            ${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.tar.gz
-            ${{ env.EXPORT_NAME }}-${{ matrix.artifact_name }}.zip
+            ${{ env.EXPORT_NAME }}-linux_x86_64.tar.gz
+            ${{ env.EXPORT_NAME }}-win64.zip
+            ${{ env.EXPORT_NAME }}-macos_arm64.zip
           retention-days: 30
 
   release:
     name: Create Release
-    needs: [build, test]
+    needs: [build]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
@@ -140,37 +107,27 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
-          pattern: GenkiDama-*
-          merge-multiple: true
+          pattern: ${{ env.EXPORT_NAME }}-builds
 
-      - name: List artifacts
-        run: ls -la artifacts/
-
-      - name: Generate changelog
-        id: changelog
+      - name: Flatten artifacts
         run: |
-          echo "changelog<<EOF" >> $GITHUB_OUTPUT
-          git log --oneline --decorate --no-merges $(git describe --tags --abbrev=0 HEAD^)..HEAD | sed 's/^/- /' >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          find artifacts -type f -maxdepth 3 -exec mv {} artifacts/ \;
+          ls -la artifacts/
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: ${{ env.PROJECT_NAME }} ${{ github.ref_name }}
+          name: DBZ Project ${{ github.ref_name }}
           body: |
-            ## ${{ env.PROJECT_NAME }} ${{ github.ref_name }}
-            
+            ## DBZ Project ${{ github.ref_name }}
+
             ### 📦 Downloads
-            - **Linux (x86_64)**: \`GenkiDama-linux_x86_64.tar.gz\`
-            - **Windows (x64)**: \`GenkiDama-win64.zip\`
-            - **macOS (ARM64)**: \`GenkiDama-macos_arm64.zip\`
-            
-            ### 📝 Changelog
-            ${{ steps.changelog.outputs.changelog }}
-            
-            ---
-            *Build automatizado via GitHub Actions*
+            - **Linux (x86_64)**: `GenkiDama-linux_x86_64.tar.gz`
+            - **Windows (x64)**: `GenkiDama-win64.zip`
+            - **macOS (ARM64)**: `GenkiDama-macos_arm64.zip`
+
+            > Builds nativos gerados automaticamente pelo GitHub Actions.
           files: |
             artifacts/*.tar.gz
             artifacts/*.zip

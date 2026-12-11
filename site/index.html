@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBZ Project — Genki Dama</title>
+  <meta name="description" content="Baixe o DBZ Project para Linux, Windows e macOS.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --panel: #141925;
+      --panel-2: #1b2233;
+      --text: #eef2ff;
+      --muted: #96a0b5;
+      --orange: #ff8a1e;
+      --orange-2: #ffb347;
+      --blue: #3d7bff;
+      --ring: rgba(255, 138, 30, .35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(255, 138, 30, .22), transparent 60%),
+        radial-gradient(800px 500px at 90% 0%, rgba(61, 123, 255, .20), transparent 55%),
+        var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .wrap { width: min(920px, 100%); }
+    .hero {
+      text-align: center;
+      margin-bottom: 34px;
+    }
+    .kicker {
+      display: inline-block;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--orange-2);
+      border: 1px solid rgba(255, 179, 71, .35);
+      border-radius: 999px;
+      padding: 7px 14px;
+      margin-bottom: 18px;
+      background: rgba(255, 138, 30, .08);
+    }
+    h1 {
+      font-size: clamp(44px, 9vw, 84px);
+      line-height: .95;
+      letter-spacing: -.03em;
+      margin: 0;
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff 10%, #ffd7a8 55%, var(--orange) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 60px rgba(255, 138, 30, .18);
+    }
+    .sub {
+      margin: 16px auto 0;
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 30px;
+    }
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 18px;
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid rgba(255, 255, 255, .07);
+      border-radius: 16px;
+      text-decoration: none;
+      color: var(--text);
+      transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .card:hover, .card:focus-visible {
+      transform: translateY(-3px);
+      border-color: rgba(255, 138, 30, .55);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .45), 0 0 0 4px var(--ring);
+      outline: none;
+    }
+    .icon {
+      flex: 0 0 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: rgba(255, 138, 30, .12);
+      font-size: 22px;
+    }
+    .card strong { display: block; font-size: 16px; }
+    .card span { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+    .arrow { margin-left: auto; color: var(--orange-2); font-size: 18px; }
+    .note {
+      margin-top: 28px;
+      padding: 16px 18px;
+      border-left: 3px solid var(--blue);
+      background: rgba(61, 123, 255, .08);
+      border-radius: 0 12px 12px 0;
+      color: #c7d2ea;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .note strong { color: #fff; }
+    footer {
+      margin-top: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--orange-2); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <div class="kicker">Godot 4 · C# · Genki Dama</div>
+      <h1>DBZ PROJECT</h1>
+      <p class="sub">
+        A batalha contra Kid Buu em um jogo 3D feito com Godot 4 e C#.
+        Escolha sua plataforma e baixe o build mais recente.
+      </p>
+    </header>
+
+    <section class="grid" aria-label="Downloads">
+      <a class="card" href="https://github.com/cdghubinatel/dbz-project/releases/latest/download/GenkiDama-linux_x86_64.tar.gz">
+        <div class="icon">🐧</div>
+        <div>
+          <strong>Linux x86_64</strong>
+          <span>.tar.gz · build nativo</span>
+        </div>
+        <div class="arrow">↓</div>
+      </a>
+
+      <a class="card" href="https://github.com/cdghubinatel/dbz-project/releases/latest/download/GenkiDama-win64.zip">
+        <div class="icon">🪟</div>
+        <div>
+          <strong>Windows x64</strong>
+          <span>.zip · build nativo</span>
+        </div>
+        <div class="arrow">↓</div>
+      </a>
+
+      <a class="card" href="https://github.com/cdghubinatel/dbz-project/releases/latest/download/GenkiDama-macos_arm64.zip">
+        <div class="icon">🍎</div>
+        <div>
+          <strong>macOS ARM64</strong>
+          <span>.zip · Apple Silicon</span>
+        </div>
+        <div class="arrow">↓</div>
+      </a>
+    </section>
+
+    <p class="note">
+      <strong>Por que não roda no navegador?</strong>
+      O projeto usa Godot 4 com C#, e o Godot 4 ainda não suporta export Web para
+      projetos em C#. Por isso o jogo é distribuído como build nativo.
+    </p>
+
+    <footer>
+      <a href="https://github.com/cdghubinatel/dbz-project">Repositório no GitHub</a>
+      <a href="https://github.com/cdghubinatel/dbz-project/releases">Todas as releases</a>
+    </footer>
+  </main>
+</body>
+</html>
